@@ -10,6 +10,7 @@ import '../../default_wallets/default_wallets_payout_fields.dart';
 import '../../default_wallets/ui/default_wallets_router.dart';
 import '../../presentation/exchange_failure_l10n.dart';
 import '../../exchange_landing_navigation.dart';
+import '../../recipients/public/recipients_management_screen.dart';
 import '../../session/exchange_access_builder.dart';
 import '../../session/exchange_session_scope.dart';
 import '../domain/usecases/delete_exchange_account_usecase.dart';
@@ -41,7 +42,6 @@ final class ExchangeSettingsHost {
   final bool Function(BuildContext) isSuperuser;
   final String Function(BuildContext) title;
   final String Function(BuildContext) signedOutMessage;
-  final void Function(BuildContext) onOpenRecipients;
   final void Function(BuildContext) onOpenTransactions;
   final String Function(BuildContext)? accessDescription;
 
@@ -54,7 +54,6 @@ final class ExchangeSettingsHost {
     required this.isSuperuser,
     required this.title,
     required this.signedOutMessage,
-    required this.onOpenRecipients,
     required this.onOpenTransactions,
     this.accessDescription,
     this.accessFooter,
@@ -123,7 +122,6 @@ class ExchangeSettingsRouter {
           failureMessage: (context, failure) => failure.toTranslated(context),
           hasAccount: ExchangeSessionScope.watchHasAccount,
         ),
-        onOpenRecipients: () => config.onOpenRecipients(context),
         onOpenTransactions: () => config.onOpenTransactions(context),
         onOpenDefaultWallets: () => DefaultWalletsNavigation.open(context),
         onOpenExchange: () => BullExchangeNavigation.goToDashboard(context),
@@ -144,6 +142,15 @@ class ExchangeSettingsRouter {
             null || NetworkEnv.regtest || NetworkEnv.signet => null,
           },
         ),
+      ),
+    ),
+    GoRoute(
+      name: ExchangeSettingsRoute.recipients.name,
+      path: ExchangeSettingsRoute.recipients.path,
+      builder: (context, state) => RecipientsManagementScreen(
+        onBack: () {
+          if (context.canPop()) context.pop();
+        },
       ),
     ),
     GoRoute(
@@ -193,9 +200,7 @@ class ExchangeSettingsRouter {
           pickDocument: const PickExchangeDocumentUsecase(
             fileSystem: FileSystem.open(),
           ),
-          uploadDocument: UploadExchangeDocumentUsecase(
-            exchange: exchange(),
-          ),
+          uploadDocument: UploadExchangeDocumentUsecase(exchange: exchange()),
         ),
         child: const SecureFileUploadScreen(),
       ),

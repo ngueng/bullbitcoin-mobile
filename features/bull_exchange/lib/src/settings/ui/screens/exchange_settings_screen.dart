@@ -12,7 +12,6 @@ import '../widgets/not_logged_in_bottom_sheet.dart';
 class ExchangeSettingsScreen extends StatefulWidget {
   const ExchangeSettingsScreen({
     required this.websiteOnly,
-    required this.onOpenRecipients,
     required this.onOpenTransactions,
     required this.onOpenDefaultWallets,
     required this.onOpenExchange,
@@ -26,7 +25,6 @@ class ExchangeSettingsScreen extends StatefulWidget {
 
   /// iOS without superuser: only the account actions are shown.
   final bool websiteOnly;
-  final VoidCallback onOpenRecipients;
   final VoidCallback onOpenTransactions;
   final VoidCallback onOpenDefaultWallets;
   final VoidCallback onOpenExchange;
@@ -113,7 +111,8 @@ class _ExchangeSettingsScreenState extends State<ExchangeSettingsScreen> {
                       BullSettingsEntryItem(
                         icon: Icons.people,
                         title: context.loc.exchangeSettingsRecipientsTitle,
-                        onTap: () => openWhenLoggedIn(widget.onOpenRecipients),
+                        onTap: () =>
+                            pushWhenLoggedIn(ExchangeSettingsRoute.recipients),
                       ),
                       BullSettingsEntryItem(
                         icon: Icons.history,

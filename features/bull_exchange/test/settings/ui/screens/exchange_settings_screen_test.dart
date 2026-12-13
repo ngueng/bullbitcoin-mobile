@@ -13,7 +13,6 @@ Widget _screen({required bool websiteOnly, required List<bool> actions}) =>
       supportedLocales: ExchangeLocalizations.supportedLocales,
       home: ExchangeSettingsScreen(
         websiteOnly: websiteOnly,
-        onOpenRecipients: () {},
         onOpenTransactions: () {},
         onOpenDefaultWallets: () {},
         onOpenExchange: () {},

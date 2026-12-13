@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 enum ExchangeSettingsRoute {
   home('exchange-settings'),
   security('exchange-security'),
+  recipients('exchange-recipients'),
   referrals('exchange-referrals'),
   accountInfo('exchange-account-info'),
   preferences('exchange-app-settings'),

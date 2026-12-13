@@ -72,7 +72,6 @@ void main() {
                   isSuperuser: (_) => false,
                   title: (_) => '',
                   signedOutMessage: (_) => '',
-                  onOpenRecipients: (_) {},
                   onOpenTransactions: (_) {},
                 ),
         );
@@ -131,6 +130,7 @@ void main() {
             ],
             ('home', 'exchange-settings'),
             ('security', 'exchange-security'),
+            ('recipients', 'exchange-recipients'),
             ('referrals', 'exchange-referrals'),
             ('accountInfo', 'exchange-account-info'),
             ('preferences', 'exchange-app-settings'),

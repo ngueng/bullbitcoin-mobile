@@ -27,7 +27,6 @@ void main() {
           isSuperuser: (_) => false,
           title: (_) => '',
           signedOutMessage: (_) => '',
-          onOpenRecipients: (_) {},
           onOpenTransactions: (_) {},
         ),
         exchange: () => exchange,

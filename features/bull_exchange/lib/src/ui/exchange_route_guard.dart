@@ -109,6 +109,7 @@ ExchangeRouteNeed exchangeSettingsRouteNeed(ExchangeSettingsRoute route) =>
     switch (route) {
       ExchangeSettingsRoute.home => ExchangeRouteNeed.open,
       ExchangeSettingsRoute.security ||
+      ExchangeSettingsRoute.recipients ||
       ExchangeSettingsRoute.referrals ||
       ExchangeSettingsRoute.accountInfo ||
       ExchangeSettingsRoute.preferences ||

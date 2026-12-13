@@ -222,7 +222,6 @@ class AppRouter {
     accessDescription: (context) =>
         context.loc.exchangeAccessSettingsDescription,
     accessFooter: (_) => Settings.exchangeTestnetCredentials(),
-    onOpenRecipients: (context) => context.pushNamed(PayRoute.pay.name),
     onOpenTransactions: (context) =>
         TransactionsNavigation.openHistory(context, exchangeOnly: true),
     includeDefaultWallets: true,

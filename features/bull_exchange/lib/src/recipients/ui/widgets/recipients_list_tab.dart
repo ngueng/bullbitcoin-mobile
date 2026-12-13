@@ -18,6 +18,7 @@ class RecipientsListTab extends StatefulWidget {
     this.hookError,
     this.showFilters = true,
     this.enforceRecipientFilter = false,
+    this.selectable = true,
     this.isHookRunning = false,
     super.key,
   });
@@ -25,6 +26,7 @@ class RecipientsListTab extends StatefulWidget {
   final String? hookError;
   final bool showFilters;
   final bool enforceRecipientFilter;
+  final bool selectable;
   final bool isHookRunning;
 
   @override
@@ -222,39 +224,43 @@ class RecipientsListTabState extends State<RecipientsListTab> {
             child: _buildListContent(state, recipients, canSelect),
           ),
         ),
-        if (widget.hookError case final hookError?)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 16.0),
-            child: Text(
-              hookError,
-              style: context.bullType.body.copyWith(color: context.bull.error),
-            ),
-          ),
-        BlocSelector<RecipientsBloc, RecipientsState, ExchangeFailure?>(
-          selector: (state) => state.failedToSelectRecipient,
-          builder: (context, failure) {
-            if (failure == null) return const SizedBox.shrink();
-
-            return Padding(
+        if (widget.selectable) ...[
+          if (widget.hookError case final hookError?)
+            Padding(
               padding: const EdgeInsets.only(bottom: 16.0),
               child: Text(
-                failure.toTranslated(context),
+                hookError,
                 style: context.bullType.body.copyWith(
                   color: context.bull.error,
                 ),
               ),
-            );
-          },
-        ),
-        BullButton.primary(
-          label: context.loc.recipientsContinue,
-          onPressed: (selected == null || !canSelect(selected))
-              ? null
-              : () => context.read<RecipientsBloc>().add(
-                  RecipientsEvent.selected(selected),
+            ),
+          BlocSelector<RecipientsBloc, RecipientsState, ExchangeFailure?>(
+            selector: (state) => state.failedToSelectRecipient,
+            builder: (context, failure) {
+              if (failure == null) return const SizedBox.shrink();
+
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 16.0),
+                child: Text(
+                  failure.toTranslated(context),
+                  style: context.bullType.body.copyWith(
+                    color: context.bull.error,
+                  ),
                 ),
-        ),
-        const Gap(16),
+              );
+            },
+          ),
+          BullButton.primary(
+            label: context.loc.recipientsContinue,
+            onPressed: (selected == null || !canSelect(selected))
+                ? null
+                : () => context.read<RecipientsBloc>().add(
+                    RecipientsEvent.selected(selected),
+                  ),
+          ),
+          const Gap(16),
+        ],
       ],
     );
   }
@@ -325,8 +331,8 @@ class RecipientsListTabState extends State<RecipientsListTab> {
         final recipient = recipients[index];
         return RecipientsListTile(
           recipient: recipient,
-          selected: _selectedRecipient?.id == recipient.id,
-          onTap: !canSelect(recipient)
+          selected: widget.selectable && _selectedRecipient?.id == recipient.id,
+          onTap: (!widget.selectable || !canSelect(recipient))
               ? null
               : () {
                   setState(() {
