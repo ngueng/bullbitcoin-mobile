@@ -138,9 +138,15 @@ void main() {
     );
   });
 
-  test('an unpriced transaction fails history, not balances', () async {
+  test('keeps wallet history readable when a transaction has unknown fee', () async {
     final transactions = [
       tx('foreign', outputs: [output(0, 5)], sent: 0, received: 5, fee: null),
+      tx(
+        'funding',
+        outputs: [output(0, 1000, own: true, to: address)],
+        sent: 0,
+        received: 1000,
+      ),
     ];
     Future<sync.Wallet> withUnknownFee(sync.WalletKey key) =>
         load(key, transactions: transactions);
@@ -148,12 +154,31 @@ void main() {
       load: (key) async => Ok(await withUnknownFee(key)),
     );
     final values = SyncWalletValuesDatasource(load: withUnknownFee);
-    final result = await history.getTransactions(key: key);
-    expect(
-      result.fold((_) => null, (failure) => failure),
-      isA<sync.SyncNeedsRepairFailure>(),
-    );
+    final entries = (await history.getTransactions(key: key))
+        .fold((value) => value, (failure) => fail(failure.logCode));
+    final foreign = entries.firstWhere((item) => item.txId == 'foreign');
+    expect(foreign.feeSat, 0);
+    expect(entries.map((item) => item.txId), containsAll(['foreign', 'funding']));
     expect((await values.getBalance(key: key)).totalSat, BigInt.from(7));
+  });
+
+  test('checks transaction presence from the wallet snapshot', () async {
+    final transactions = [
+      tx('foreign', outputs: [output(0, 5)], sent: 0, received: 5, fee: null),
+    ];
+    final history = WalletHistoryDatasource(
+      load: (key) async => Ok(await load(key, transactions: transactions)),
+    );
+    final present = (await history.hasTransaction(
+      key: key,
+      txId: 'foreign',
+    )).fold((value) => value, (failure) => fail(failure.logCode));
+    final absent = (await history.hasTransaction(
+      key: key,
+      txId: 'missing',
+    )).fold((value) => value, (failure) => fail(failure.logCode));
+    expect(present, isTrue);
+    expect(absent, isFalse);
   });
 
   test('address ownership comes from the exact index', () async {

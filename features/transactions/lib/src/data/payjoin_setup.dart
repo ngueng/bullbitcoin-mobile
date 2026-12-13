@@ -14,11 +14,11 @@ import 'package:secrets/storage.dart';
 import 'package:sync/sync.dart';
 import 'package:sync/write.dart';
 
-import '../../transactions.dart';
 import 'payjoin_blockchain_adapter.dart';
 import 'payjoin_broadcast_wallet.dart';
 import 'payjoin_transaction_adapter.dart';
 import 'payjoin_wallet_adapter.dart';
+import 'wallet_history_datasource.dart';
 
 void mountPayjoin(
   GetIt locator, {
@@ -93,7 +93,9 @@ void mountPayjoin(
       fees: locator<Fees>().payjoin,
       transactions: AppPayjoinTransactionAdapter(
         locator<SecretsInventory>(),
-        locator<Transactions>(),
+        hasTransaction: (key, txId) => WalletHistoryDatasource(
+          load: locator<WalletNativeRuntime>().wallet,
+        ).hasTransaction(key: key, txId: txId),
         synchronize: (key) async => switch (await descriptorOf(key)) {
           Ok(:final value) => walletSync().execute(value),
           Err(:final failure) => Err(failure),

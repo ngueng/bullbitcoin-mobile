@@ -7,6 +7,7 @@ import 'package:sync/sync.dart'
         SyncConnectionFailure,
         SyncFailure,
         SyncMode,
+        SyncNeedsRepairFailure,
         SyncTransactionTarget,
         WalletKey;
 
@@ -43,7 +44,11 @@ class _MockSynchronization extends Mock implements _Synchronization {}
 class _MockTargetedSynchronization extends Mock
     implements _TargetedSynchronization {}
 
-class _MockTransactions extends Mock implements Transactions {}
+abstract interface class _TransactionPresence {
+  Future<Result<bool, SyncFailure>> call(WalletKey key, String txId);
+}
+
+class _MockTransactionPresence extends Mock implements _TransactionPresence {}
 
 const _walletId = 'wallet';
 const _txId =
@@ -59,7 +64,7 @@ void main() {
   late _Inventory inventory;
   late _MockSynchronization synchronization;
   late _MockTargetedSynchronization targeted;
-  late _MockTransactions transactions;
+  late _MockTransactionPresence hasTransaction;
   late AppPayjoinTransactionAdapter adapter;
   final key = WalletKey(id: _walletId, network: BitcoinNetwork.testnet);
 
@@ -113,10 +118,10 @@ void main() {
     );
     when(() => synchronization.execute(key))
         .thenAnswer((_) async => const Ok(null));
-    transactions = _MockTransactions();
+    hasTransaction = _MockTransactionPresence();
     adapter = AppPayjoinTransactionAdapter(
       inventory,
-      transactions,
+      hasTransaction: hasTransaction.call,
       synchronize: synchronization.execute,
       synchronizeTargeted: targeted.executeTargeted,
       finished: const Stream.empty(),
@@ -124,8 +129,8 @@ void main() {
       reconcileDelay: Duration.zero,
     );
 
-    when(() => transactions.getWalletTransaction(_txId, walletId: _walletId))
-        .thenAnswer((_) async => const Ok(null));
+    when(() => hasTransaction(key, _txId))
+        .thenAnswer((_) async => const Ok(false));
   });
 
   test('structured events preserve the exported TSV contract', () async {
@@ -472,9 +477,9 @@ void main() {
     return captured.last as List<SyncTransactionTarget>;
   }
 
-  test('answers a local read from the wallet alone', () async {
-    when(() => transactions.getWalletTransaction(_txId, walletId: _walletId))
-        .thenAnswer((_) async => Ok(_transaction()));
+  test('answers a local read from the wallet snapshot alone', () async {
+    when(() => hasTransaction(key, _txId))
+        .thenAnswer((_) async => const Ok(true));
 
     final answers = await adapter.transactionsPresence(
       walletId: _walletId,
@@ -482,15 +487,9 @@ void main() {
     );
 
     expect(answers, {_txId: true});
+    verify(() => hasTransaction(key, _txId)).called(1);
     verifyNever(() => targeted.executeTargeted(any(), any()));
     verifyNever(() => synchronization.execute(key));
-    verifyNever(
-      () => transactions.getWalletTransaction(
-        _txId,
-        walletId: _walletId,
-        sync: true,
-      ),
-    );
   });
 
   test('answers a local miss as absent without syncing', () async {
@@ -500,14 +499,29 @@ void main() {
     );
 
     expect(answers, {_txId: false});
+    verify(() => hasTransaction(key, _txId)).called(1);
     verifyNever(() => targeted.executeTargeted(any(), any()));
     verifyNever(() => synchronization.execute(key));
-    verifyNever(
-      () => transactions.getWalletTransaction(
-        _txId,
-        walletId: _walletId,
-        sync: true,
-      ),
+  });
+
+  test('logs sanitized logCode when local snapshot read fails', () async {
+    final previousLogger = log;
+    final logger = _MockLogger();
+    log = logger;
+    addTearDown(() => log = previousLogger);
+    when(() => hasTransaction(key, _txId))
+        .thenAnswer((_) async => const Err(SyncNeedsRepairFailure()));
+
+    final answers = await adapter.transactionsPresence(
+      walletId: _walletId,
+      transactions: [candidate()],
+    );
+
+    expect(answers, {_txId: null});
+    final warning = verify(() => logger.warning(captureAny())).captured.single;
+    expect(
+      warning,
+      'Payjoin wallet history unavailable: SyncNeedsRepairFailure (needs_repair)',
     );
   });
 
@@ -520,8 +534,8 @@ void main() {
         coveredTransactionIds: {_txId, _otherTxId},
       ),
     );
-    when(() => transactions.getWalletTransaction(_txId, walletId: _walletId))
-        .thenAnswer((_) async => Ok(_transaction()));
+    when(() => hasTransaction(key, _txId))
+        .thenAnswer((_) async => const Ok(true));
 
     final answers = await adapter.transactionsPresence(
       walletId: _walletId,
@@ -578,8 +592,8 @@ void main() {
         coveredTransactionIds: {_txId},
       ),
     );
-    when(() => transactions.getWalletTransaction(_txId, walletId: _walletId))
-        .thenAnswer((_) async => Ok(_transaction()));
+    when(() => hasTransaction(key, _txId))
+        .thenAnswer((_) async => const Ok(true));
 
     final answers = await adapter.transactionsPresence(
       walletId: _walletId,
@@ -716,8 +730,8 @@ void main() {
         coveredTransactionIds: {_txId, _otherTxId},
       ),
     );
-    when(() => transactions.getWalletTransaction(_txId, walletId: _walletId))
-        .thenAnswer((_) async => Ok(_transaction()));
+    when(() => hasTransaction(key, _txId))
+        .thenAnswer((_) async => const Ok(true));
 
     await adapter.transactionsPresence(
       walletId: _walletId,
@@ -730,18 +744,15 @@ void main() {
     await pumpEventQueue();
 
     verify(() => synchronization.execute(key)).called(1);
-    verify(() => transactions.getWalletTransaction(_txId, walletId: _walletId))
-        .called(1);
-    verifyNever(
-      () => transactions.getWalletTransaction(_otherTxId, walletId: _walletId),
-    );
+    verify(() => hasTransaction(key, _txId)).called(1);
+    verifyNever(() => hasTransaction(key, _otherTxId));
   });
 
   test('sync completion requires admission for the exact account', () async {
     final finished = StreamController<WalletKey>();
     final adapter = AppPayjoinTransactionAdapter(
       inventory,
-      transactions,
+      hasTransaction: hasTransaction.call,
       synchronize: synchronization.execute,
       synchronizeTargeted: targeted.executeTargeted,
       finished: finished.stream,
@@ -793,17 +804,3 @@ void main() {
     expect(capturedTargets().map((target) => target.txid), [_txId]);
   });
 }
-
-WalletTransaction _transaction() => const WalletTransaction(
-  walletId: _walletId,
-  network: BitcoinNetwork.testnet,
-  direction: WalletTransactionDirection.incoming,
-  status: WalletTransactionStatus.pending,
-  txId: _txId,
-  amountSat: 20000,
-  feeSat: 209,
-  vsize: 208,
-  inputs: [],
-  outputs: [],
-  isRbf: true,
-);

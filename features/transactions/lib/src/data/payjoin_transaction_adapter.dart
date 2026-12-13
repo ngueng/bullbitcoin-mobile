@@ -7,12 +7,12 @@ import 'package:secrets/secrets.dart';
 import 'package:sync/sync.dart'
     show SyncCompletion, SyncFailure, SyncTransactionTarget, WalletKey;
 
-import '../../transactions.dart';
-
 final class AppPayjoinTransactionAdapter implements PayjoinTransactionPort {
   static const _reconcileAttempts = 3;
 
   final WalletInventory _wallets;
+  final Future<Result<bool, SyncFailure>> Function(WalletKey, String)
+  _hasTransaction;
   final Future<Result<void, SyncFailure>> Function(WalletKey) _synchronize;
   final Future<Result<SyncCompletion, SyncFailure>> Function(
     WalletKey,
@@ -20,14 +20,13 @@ final class AppPayjoinTransactionAdapter implements PayjoinTransactionPort {
   )
   _synchronizeTargeted;
   final Stream<WalletKey> _finished;
-  final Transactions _transactions;
   final Future<bool> Function(String, String) _protectSpend;
   // Pacing between two wallet syncs of [_reconcileWallet]; tests shorten it.
   final Duration reconcileDelay;
 
   const AppPayjoinTransactionAdapter(
-    this._wallets,
-    this._transactions, {
+    this._wallets, {
+    required this._hasTransaction,
     required this._synchronize,
     required this._synchronizeTargeted,
     required this._finished,
@@ -182,17 +181,26 @@ final class AppPayjoinTransactionAdapter implements PayjoinTransactionPort {
   }
 
   Future<bool?> _readTransaction(String walletId, String transactionId) async {
-    return switch (await _transactions.getWalletTransaction(
-      transactionId,
-      walletId: walletId,
-    )) {
-      Ok(:final value) => value != null,
+    final WalletKey key;
+    switch (await _wallets.readWallet(walletId)) {
+      case Ok(:final value):
+        key = WalletKey(id: value.id, network: value.network);
+      case Err(:final failure):
+        log.warning(
+          'Payjoin wallet history unavailable: ${failure.runtimeType}',
+        );
+        return null;
+    }
+    return switch (await _hasTransaction(key, transactionId)) {
+      Ok(:final value) => value,
       Err(:final failure) => _unavailable(failure),
     };
   }
 
-  bool? _unavailable(TransactionFailure failure) {
-    log.warning('Payjoin wallet history unavailable: ${failure.runtimeType}');
+  bool? _unavailable(SyncFailure failure) {
+    log.warning(
+      'Payjoin wallet history unavailable: ${failure.runtimeType} (${failure.logCode})',
+    );
     return null;
   }
 
