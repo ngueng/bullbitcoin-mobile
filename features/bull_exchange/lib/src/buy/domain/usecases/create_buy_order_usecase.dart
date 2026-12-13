@@ -1,6 +1,7 @@
 import 'package:bull_exchange/src/buy/domain/buy_state.dart';
 import 'package:bull_exchange/src/buy/domain/buy_payjoin.dart';
 import 'package:bull_exchange/src/buy/domain/buy_payjoin_uris.dart';
+import 'package:bull_logger/bull_logger.dart';
 import 'package:bull_payjoin/bull_payjoin.dart';
 import 'package:exchange/exchange.dart';
 import 'package:exchange/steps.dart';
@@ -15,12 +16,14 @@ class CreateBuyOrderUsecase {
   final Exchange _exchange;
   final PayjoinReceiver _payjoinReceiver;
   final BuyPayjoinUris _uris;
+  final PayjoinSessions? _payjoinSessions;
 
   const CreateBuyOrderUsecase(
     this._exchange,
     this._payjoinReceiver,
-    this._uris,
-  );
+    this._uris, {
+    this._payjoinSessions,
+  });
 
   Future<OrderCreateAnswered<BuyRequest, BuyOrder>> execute(
     ExchangeSession session,
@@ -58,11 +61,24 @@ class CreateBuyOrderUsecase {
     if (attached == null) return answer;
     switch (answer.answer) {
       case Ok(:final value):
-        _uris.attachToOrder(value.orderId, attached.bip21);
+        _uris.attachToOrder(
+          value.orderId,
+          attached.bip21,
+          sessionId: attached.id,
+        );
+        await _linkOrder(
+          BitcoinNetwork.fromName(session.environment.name),
+          sessionId: attached.id,
+          orderId: value.orderId,
+        );
         return OrderCreateAnswered(answer.attempt, Ok(_uris.withBip21(value)));
       // The order may exist and pay through this receiver.
       case Err(failure: ExchangeWriteOutcomeUnknownFailure()):
-        _uris.attachToRequest(effect.request, attached.bip21);
+        _uris.attachToRequest(
+          effect.request,
+          attached.bip21,
+          sessionId: attached.id,
+        );
         return answer;
       case Err(
         failure: ExchangeWriteRefusedFailure() ||
@@ -72,6 +88,29 @@ class CreateBuyOrderUsecase {
       ):
         await dropBuyPayjoin(_payjoinReceiver, attached.id);
         return answer;
+    }
+  }
+
+  Future<void> _linkOrder(
+    BitcoinNetwork network, {
+    required String sessionId,
+    required String orderId,
+  }) async {
+    final sessions = _payjoinSessions;
+    if (sessions == null) return;
+    try {
+      final result = await sessions.linkExternalId(
+        network: network,
+        sessionId: sessionId,
+        externalId: orderId,
+      );
+      if (result case Err(:final failure)) {
+        log.warning(
+          'Buy payjoin order link failed: ${failure.runtimeType}',
+        );
+      }
+    } on Object {
+      log.warning('Buy payjoin order link failed');
     }
   }
 }

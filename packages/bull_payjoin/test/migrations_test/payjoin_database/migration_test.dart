@@ -671,7 +671,7 @@ final class _MigrationUser implements QueryExecutorUser {
     QueryExecutor executor,
     OpeningDetails details,
   ) async {
-    if (details.versionBefore == 2 && details.versionNow == 3) {
+    if (details.versionBefore == 2 && details.versionNow >= 3) {
       await _barrier.arrive();
     }
     await _user.beforeOpen(executor, details);

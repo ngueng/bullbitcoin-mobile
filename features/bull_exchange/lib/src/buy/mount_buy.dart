@@ -49,6 +49,7 @@ List<RouteBase> mountBuy(ExchangePurchaseHost host) => [
         final exchange = host.exchange();
         final payouts = ExchangePayoutWallets(host.inventory(), host.native());
         final payjoinReceiver = host.payjoinReceiver();
+        final payjoinSessions = host.payjoinSessions();
         // Per flow: the wallets it listed and the payjoin URIs its creates
         // attached.
         final listed = BuyListedWallets();
@@ -68,17 +69,23 @@ List<RouteBase> mountBuy(ExchangePurchaseHost host) => [
           validateAddress: ValidateBuyAddressUsecase(
             host.validateBitcoinAddress,
           ),
-          createOrder: CreateBuyOrderUsecase(exchange, payjoinReceiver, uris),
+          createOrder: CreateBuyOrderUsecase(
+            exchange,
+            payjoinReceiver,
+            uris,
+            payjoinSessions: payjoinSessions,
+          ),
           findCreatedOrder: FindCreatedBuyOrderUsecase(
             FindCreatedOrderUsecase(exchange),
             uris,
+            payjoinSessions: payjoinSessions,
           ),
           refreshOrder: RefreshBuyOrderUsecase(exchange, uris),
           confirmOrder: ConfirmBuyOrderUsecase(exchange, uris),
           getOrder: getOrder,
           getBuyOrder: GetBuyOrderUsecase(getOrder, uris),
           releasePayjoin: ReleaseBuyPayjoinUsecase(
-            host.payjoinSessions(),
+            payjoinSessions,
             payjoinReceiver,
             uris,
           ),

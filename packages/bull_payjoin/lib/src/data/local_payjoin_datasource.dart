@@ -485,6 +485,33 @@ class LocalPayjoinDatasource {
         .toList();
   }
 
+  /// Associates [sessionId] on [network] with [externalId] locally.
+  Future<void> storeExternalLink({
+    required BitcoinNetwork network,
+    required String sessionId,
+    required String externalId,
+  }) async {
+    await _db
+        .into(_db.payjoinExternalLinks)
+        .insertOnConflictUpdate(
+          PayjoinExternalLinksCompanion.insert(
+            network: network.persistenceCode,
+            sessionId: sessionId,
+            externalId: externalId,
+          ),
+        );
+  }
+
+  /// All recorded `sessionId -> externalId` links on [network].
+  Future<Map<String, String>> fetchExternalLinks({
+    required BitcoinNetwork network,
+  }) async {
+    final rows = await _db.managers.payjoinExternalLinks
+        .filter((f) => f.network(network.persistenceCode))
+        .get();
+    return {for (final row in rows) row.sessionId: row.externalId};
+  }
+
   Expression<bool> _receiverScope(
     $PayjoinReceiversTable row,
     PayjoinReceiverModel receiver,

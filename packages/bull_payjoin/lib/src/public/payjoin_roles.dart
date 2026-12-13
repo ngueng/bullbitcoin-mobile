@@ -83,6 +83,21 @@ abstract interface class PayjoinSessions {
   @useResult
   Future<Result<List<PayjoinInputReservation>, PayjoinFailure>>
   inputReservations();
+
+  /// Associates [sessionId] on [network] with a caller-owned [externalId]
+  /// so history aggregation merges them before an on-chain txid is known.
+  @useResult
+  Future<Result<void, PayjoinFailure>> linkExternalId({
+    required BitcoinNetwork network,
+    required String sessionId,
+    required String externalId,
+  });
+
+  /// All recorded `sessionId -> externalId` links on [network].
+  @useResult
+  Future<Result<Map<String, String>, PayjoinFailure>> externalLinks({
+    required BitcoinNetwork network,
+  });
 }
 
 abstract interface class PayjoinPolicyAccess {

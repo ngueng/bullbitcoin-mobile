@@ -49,6 +49,7 @@ Future<OrderCreateAnswered<BuyRequest, BuyOrder>> _create(
   required BuyTestOrders orders,
   required BuyTestReceiver receiver,
   required BuyPayjoinUris uris,
+  PayjoinSessions? payjoinSessions,
   List<ExchangeEnvironment>? environments,
 }) => CreateBuyOrderUsecase(
   exchangeForTesting(
@@ -59,6 +60,7 @@ Future<OrderCreateAnswered<BuyRequest, BuyOrder>> _create(
   ),
   receiver,
   uris,
+  payjoinSessions: payjoinSessions,
 ).execute(buySession, send);
 
 void main() {
@@ -85,11 +87,13 @@ void main() {
     final orders = BuyTestOrders()..placed = Ok(buyOrder());
     final receiver = BuyTestReceiver(_opened);
     final uris = BuyPayjoinUris();
+    final sessions = BuyTestPayjoinSessions(const []);
     final answer = await _create(
       _withPayjoin(),
       orders: orders,
       receiver: receiver,
       uris: uris,
+      payjoinSessions: sessions,
     );
     expect(receiver.log, ['start w-btc']);
     expect(receiver.started.single.network, BitcoinNetwork.mainnet);
@@ -103,6 +107,7 @@ void main() {
       _bip21,
     );
     expect(uris.withBip21(buyOrder()).bip21URI, _bip21);
+    expect(sessions.linked, {'pj-1': buyOrder().orderId});
   });
 
   test('a receiver that does not open leaves a plain order', () async {

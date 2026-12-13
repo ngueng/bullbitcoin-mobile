@@ -38,6 +38,16 @@ abstract class PayjoinRepository {
     BitcoinNetwork? network,
   });
 
+  Future<void> linkExternalId({
+    required BitcoinNetwork network,
+    required String sessionId,
+    required String externalId,
+  });
+
+  Future<Map<String, String>> getExternalLinks({
+    required BitcoinNetwork network,
+  });
+
   /// Discovers a directory and the OHTTP keys it publishes on [network] for a
   /// receiver that [isTrade] describes, refusing before the network when the
   /// policy does not permit that receiver.

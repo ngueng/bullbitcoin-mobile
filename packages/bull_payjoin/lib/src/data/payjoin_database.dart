@@ -102,6 +102,16 @@ class LegacyImportReceipts extends Table {
   Set<Column<Object>> get primaryKey => {id};
 }
 
+@DataClassName('PayjoinExternalLinkRow')
+class PayjoinExternalLinks extends Table {
+  TextColumn get network => text()();
+  TextColumn get sessionId => text()();
+  TextColumn get externalId => text()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {network, sessionId};
+}
+
 @DriftDatabase(
   tables: [
     PayjoinSenders,
@@ -109,10 +119,11 @@ class LegacyImportReceipts extends Table {
     PayjoinPolicies,
     PayjoinMigrations,
     LegacyImportReceipts,
+    PayjoinExternalLinks,
   ],
 )
 final class PayjoinDatabase extends _$PayjoinDatabase {
-  static const schema = 3;
+  static const schema = 4;
 
   PayjoinDatabase._(super.executor);
 
@@ -138,11 +149,14 @@ final class PayjoinDatabase extends _$PayjoinDatabase {
     },
   );
 
-  Future<bool> _hasReceiptsTable() async =>
+  Future<bool> _hasTable(String name) async =>
       await customSelect(
-        "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'legacy_import_receipts'",
+        "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?",
+        variables: [Variable.withString(name)],
       ).getSingleOrNull() !=
       null;
+
+  Future<bool> _hasReceiptsTable() => _hasTable('legacy_import_receipts');
 
   OnUpgrade get _upgrade => stepByStep(
     from1To2: (m, schema) async {
@@ -170,6 +184,13 @@ final class PayjoinDatabase extends _$PayjoinDatabase {
     },
     from2To3: (m, schema) async {
       await transaction(() => _upgradeToNetworkIdentity(m));
+    },
+    from3To4: (m, schema) async {
+      await transaction(() async {
+        if (!await _hasTable('payjoin_external_links')) {
+          await m.createTable(schema.payjoinExternalLinks);
+        }
+      });
     },
   );
 

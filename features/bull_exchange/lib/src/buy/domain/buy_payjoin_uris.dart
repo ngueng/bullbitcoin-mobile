@@ -7,20 +7,37 @@ import 'package:exchange/exchange.dart';
 final class BuyPayjoinUris {
   final _byOrder = <String, String>{};
   final _byRequest = <BuyRequest, String>{};
+  final _sessionByOrder = <String, String>{};
+  final _sessionByRequest = <BuyRequest, String>{};
 
-  /// The create of [orderId] attached [bip21].
-  void attachToOrder(String orderId, String bip21) => _byOrder[orderId] = bip21;
+  /// The create of [orderId] attached [bip21] and optional [sessionId].
+  void attachToOrder(String orderId, String bip21, {String? sessionId}) {
+    _byOrder[orderId] = bip21;
+    if (sessionId != null) _sessionByOrder[orderId] = sessionId;
+  }
 
-  /// The create of [request] attached [bip21] but its outcome is unknown:
-  /// the order may exist and pay through this receiver.
-  void attachToRequest(BuyRequest request, String bip21) =>
-      _byRequest[request] = bip21;
+  /// The create of [request] attached [bip21] (and optional [sessionId]) but
+  /// its outcome is unknown: the order may exist and pay through this receiver.
+  void attachToRequest(
+    BuyRequest request,
+    String bip21, {
+    String? sessionId,
+  }) {
+    _byRequest[request] = bip21;
+    if (sessionId != null) _sessionByRequest[request] = sessionId;
+  }
 
   /// [orderId] is the order an unknown create of [request] made: it takes
-  /// the URI that create attached.
+  /// the URI and payjoin session id that create attached.
   void adopt(BuyRequest request, String orderId) {
     if (_byRequest[request] case final bip21?) _byOrder[orderId] = bip21;
+    if (_sessionByRequest[request] case final sessionId?) {
+      _sessionByOrder[orderId] = sessionId;
+    }
   }
+
+  /// The payjoin session id attached to [orderId], when known.
+  String? sessionIdForOrder(String orderId) => _sessionByOrder[orderId];
 
   /// [order] with the URI its create attached, when the reply didn't echo
   /// it.

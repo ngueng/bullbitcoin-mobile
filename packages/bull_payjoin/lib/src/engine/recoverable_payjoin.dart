@@ -366,6 +366,28 @@ final class _RecoverablePayjoinSessions implements PayjoinSessions {
     final payjoin = await _owner._admit();
     return payjoin.sessions.inputReservations();
   }
+
+  @override
+  Future<Result<void, PayjoinFailure>> linkExternalId({
+    required BitcoinNetwork network,
+    required String sessionId,
+    required String externalId,
+  }) async {
+    final payjoin = await _owner._admit();
+    return payjoin.sessions.linkExternalId(
+      network: network,
+      sessionId: sessionId,
+      externalId: externalId,
+    );
+  }
+
+  @override
+  Future<Result<Map<String, String>, PayjoinFailure>> externalLinks({
+    required BitcoinNetwork network,
+  }) async {
+    final payjoin = await _owner._admit();
+    return payjoin.sessions.externalLinks(network: network);
+  }
 }
 
 final class _RecoverablePayjoinPolicy implements PayjoinPolicyAccess {

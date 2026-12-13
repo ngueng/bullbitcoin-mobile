@@ -238,4 +238,38 @@ void main() {
       expect(persisted?.txId, proposalTxId);
     });
   });
+
+  test(
+    'storeExternalLink persists per-network links and updates on conflict',
+    () async {
+      final db = PayjoinDatabase.forTesting(NativeDatabase.memory());
+      addTearDown(db.close);
+      final ds = LocalPayjoinDatasource(db: db);
+
+      await ds.storeExternalLink(
+        network: BitcoinNetwork.mainnet,
+        sessionId: 'pj-session-1',
+        externalId: 'order-1',
+      );
+      await ds.storeExternalLink(
+        network: BitcoinNetwork.testnet,
+        sessionId: 'pj-session-1',
+        externalId: 'testnet-order-1',
+      );
+      await ds.storeExternalLink(
+        network: BitcoinNetwork.mainnet,
+        sessionId: 'pj-session-1',
+        externalId: 'order-2',
+      );
+
+      expect(
+        await ds.fetchExternalLinks(network: BitcoinNetwork.mainnet),
+        {'pj-session-1': 'order-2'},
+      );
+      expect(
+        await ds.fetchExternalLinks(network: BitcoinNetwork.testnet),
+        {'pj-session-1': 'testnet-order-1'},
+      );
+    },
+  );
 }

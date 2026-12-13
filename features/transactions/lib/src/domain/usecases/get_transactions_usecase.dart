@@ -92,10 +92,15 @@ class GetTransactionsUsecase {
           exchangeOrdersRead = ExchangeOrdersInHistory.ofFailure(failure);
       }
 
+      final network = environment.requireHistoricalTestnet()
+          ? BitcoinNetwork.testnet
+          : BitcoinNetwork.mainnet;
+
       // Labels must exist before wallet transactions are hydrated.
       final (
         walletResult,
         payjoinResult,
+        externalLinksResult,
         swapResult,
         loadedOrderSwaps,
       ) = await (
@@ -105,13 +110,9 @@ class GetTransactionsUsecase {
           environment: environment,
         ),
         _payjoinSessions.list(
-          PayjoinSessionFilter(
-            walletId: walletId,
-            network: environment.requireHistoricalTestnet()
-                ? BitcoinNetwork.testnet
-                : BitcoinNetwork.mainnet,
-          ),
+          PayjoinSessionFilter(walletId: walletId, network: network),
         ),
+        _payjoinSessions.externalLinks(network: network),
         _swapStore.all(walletId: walletId),
         _getTransactionOrderSwapsUsecase.execute(walletId: walletId),
       ).wait;
@@ -122,6 +123,10 @@ class GetTransactionsUsecase {
       final payjoins = switch (payjoinResult) {
         Ok(:final value) => value,
         Err() => <PayjoinSession>[],
+      };
+      final payjoinOrderLinks = switch (externalLinksResult) {
+        Ok(:final value) => value,
+        Err() => const <String, String>{},
       };
       final swaps = switch (swapResult) {
         Ok(:final value) => value,
@@ -172,8 +177,10 @@ class GetTransactionsUsecase {
         }
       }
       final orderBuckets = <String, List<int>>{};
+      final orderIndexById = <String, int>{};
       for (var index = 0; index < orders.length; index++) {
         final order = orders[index];
+        orderIndexById[order.orderId] = index;
         // The payjoin is broadcast before the payout txid is reported.
         for (final txId in {order.transactionId, order.payjoin?.txid}) {
           if (txId != null) orderBuckets.putIfAbsent(txId, () => []).add(index);
@@ -253,18 +260,36 @@ class GetTransactionsUsecase {
             }
 
             Order? order;
-            for (final index in orderBuckets[wt.txId] ?? const <int>[]) {
+            final candidateOrderIndices = <int>{};
+            for (final txId in {
+              wt.txId,
+              payjoin?.txId,
+              payjoin?.originalTxId,
+            }) {
+              if (txId == null) continue;
+              final bucket = orderBuckets[txId];
+              if (bucket != null) candidateOrderIndices.addAll(bucket);
+            }
+            final linkedOrderId =
+                payjoin == null ? null : payjoinOrderLinks[payjoin.id];
+            if (linkedOrderId != null) {
+              final linkedIndex = orderIndexById[linkedOrderId];
+              if (linkedIndex != null) candidateOrderIndices.add(linkedIndex);
+            }
+            for (final index in candidateOrderIndices) {
               if (consumedOrderIndices.contains(index)) continue;
               final o = orders[index];
-              if (o.toAddress != null && o.toAddress != wt.toAddress) {
+              if (o.toAddress != null &&
+                  !wt.outputs.any((out) => out.address == o.toAddress)) {
                 continue;
               }
               final expectedDirection = o is BuyOrder
                   ? wt.isIncoming
-                  : o is SellOrder
+                  : o is SellOrder || o is FiatPaymentOrder
                   ? wt.isOutgoing
                   : true;
-              if (expectedDirection && _transactionCoversOrderAmount(wt, o)) {
+              if (expectedDirection &&
+                  _transactionCoversOrderAmount(wt, o, payjoin: payjoin)) {
                 order = o;
                 consumedOrderIndices.add(index);
                 break;
@@ -341,6 +366,48 @@ class GetTransactionsUsecase {
         }
       }
 
+      // Merge unbroadcasted payjoin sessions with their linked exchange orders
+      // so history shows a single row even before txids sync.
+      final unbroadcastedPayjoinTransactions = <Transaction>[];
+      for (var index = 0; index < payjoins.length; index++) {
+        if (consumedPayjoinIndices.contains(index)) continue;
+        final payjoin = payjoins[index];
+        if (payjoin.isAborted) continue;
+
+        Order? linkedOrder;
+        final linkedOrderId = payjoinOrderLinks[payjoin.id];
+        if (linkedOrderId != null) {
+          final orderIndex = orderIndexById[linkedOrderId];
+          if (orderIndex != null && !consumedOrderIndices.contains(orderIndex)) {
+            linkedOrder = orders[orderIndex];
+            consumedOrderIndices.add(orderIndex);
+          }
+        }
+        if (linkedOrder == null) {
+          for (final txId in {payjoin.txId, payjoin.originalTxId}) {
+            if (txId == null) continue;
+            for (final orderIndex in orderBuckets[txId] ?? const <int>[]) {
+              if (consumedOrderIndices.contains(orderIndex)) continue;
+              final candidate = orders[orderIndex];
+              final expectedDirection = candidate is BuyOrder
+                  ? payjoin is PayjoinReceiverSession
+                  : candidate is SellOrder || candidate is FiatPaymentOrder
+                  ? payjoin is PayjoinSenderSession
+                  : true;
+              if (expectedDirection) {
+                linkedOrder = candidate;
+                consumedOrderIndices.add(orderIndex);
+                break;
+              }
+            }
+            if (linkedOrder != null) break;
+          }
+        }
+        unbroadcastedPayjoinTransactions.add(
+          Transaction(payjoin: payjoin, order: linkedOrder),
+        );
+      }
+
       // Combine results of broadcasted transactions, remaining swaps which are
       //  ongoing and remaining payjoins that are unbroadcasted as well
       //  into a single list of Transaction entities.
@@ -366,16 +433,7 @@ class GetTransactionsUsecase {
             // this fetch yet, do not render the terminal session as a second
             // standalone `0 sats / pending` row; the real transaction will be
             // joined through originalTxId once wallet sync catches up.
-            ...payjoins
-                .asMap()
-                .entries
-                .where(
-                  (entry) =>
-                      !consumedPayjoinIndices.contains(entry.key) &&
-                      !entry.value.isAborted,
-                )
-                .map((entry) => entry.value)
-                .map((p) => Transaction(payjoin: p)),
+            ...unbroadcastedPayjoinTransactions,
             ...orderSwaps
                 .asMap()
                 .entries
@@ -423,7 +481,11 @@ class GetTransactionsUsecase {
   ///
   /// `>=` rather than `==` on purpose: payouts are batched, so one transaction
   /// can legitimately carry several orders and more sats than a single one.
-  bool _transactionCoversOrderAmount(WalletTransaction wt, Order order) {
+  bool _transactionCoversOrderAmount(
+    WalletTransaction wt,
+    Order order, {
+    PayjoinSession? payjoin,
+  }) {
     final double declared;
     switch (order) {
       case BuyOrder(:final payoutAmount, :final payoutCurrency):
@@ -438,7 +500,13 @@ class GetTransactionsUsecase {
     if (!declared.isFinite) return false;
     final declaredSat = ConvertAmount.btcToSats(declared);
     if (declaredSat <= 0) return true;
-    return wt.amountSat >= declaredSat;
+    // A completed BIP78 receiver payjoin deducts the receiver's fee
+    // contribution (bounded by the transaction fee) from the wallet credit.
+    final effectiveAmountSat =
+        payjoin is PayjoinReceiverSession && wt.txId == payjoin.txId
+            ? wt.amountSat + wt.feeSat
+            : wt.amountSat;
+    return effectiveAmountSat >= declaredSat;
   }
 
   /// A swap leg is only this transaction's if the transaction actually pays

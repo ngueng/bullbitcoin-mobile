@@ -112,6 +112,18 @@ final class _UnavailablePayjoinSessions implements PayjoinSessions {
   Future<Result<String?, PayjoinFailure>> visibleTransaction(
     String sessionId,
   ) async => Err(_failure);
+
+  @override
+  Future<Result<void, PayjoinFailure>> linkExternalId({
+    required BitcoinNetwork network,
+    required String sessionId,
+    required String externalId,
+  }) async => Err(_failure);
+
+  @override
+  Future<Result<Map<String, String>, PayjoinFailure>> externalLinks({
+    required BitcoinNetwork network,
+  }) async => Err(_failure);
 }
 
 final class _UnavailablePayjoinPolicy implements PayjoinPolicyAccess {

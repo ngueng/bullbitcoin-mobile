@@ -50,7 +50,19 @@ final class _Sender extends Fake implements PayjoinSender {
   }
 }
 
-final class _Sessions extends Fake implements PayjoinSessions {}
+final class _Sessions extends Fake implements PayjoinSessions {
+  final linked = <String, String>{};
+
+  @override
+  Future<Result<void, PayjoinFailure>> linkExternalId({
+    required BitcoinNetwork network,
+    required String sessionId,
+    required String externalId,
+  }) async {
+    linked[sessionId] = externalId;
+    return const Ok(null);
+  }
+}
 
 final class _Labels extends Fake implements Labels {
   final stored = <String>[];
@@ -66,13 +78,14 @@ SendPayinUsecase _usecase(
   Exchange exchange, {
   required _Spend spend,
   _Sender? sender,
+  _Sessions? sessions,
   required _Labels labels,
 }) => SendPayinUsecase(
   exchange,
   spend: spend,
   payjoinSender:
       sender ?? _Sender(const Err(PayjoinUnexpectedFailure('unused'))),
-  payjoinSessions: _Sessions(),
+  payjoinSessions: sessions ?? _Sessions(),
   labels: labels,
 );
 
@@ -190,10 +203,12 @@ void main() {
         expiresAt: expiresAt,
       ),
     );
+    final sessions = _Sessions();
     final answer = await _usecase(
       exchangeForTesting(),
       spend: spend,
       sender: sender,
+      sessions: sessions,
       labels: labels,
     ).execute(payinTestnetSession, _send(built));
     await _settle();
@@ -205,6 +220,7 @@ void main() {
         const PayinHandedToPayjoin('pj-1', 'original-tx'),
       ),
     );
+    expect(sessions.linked, {'pj-1': payinOrder().orderId});
     final request = sender.asked.single;
     expect(request.network, BitcoinNetwork.testnet);
     expect(request.walletId, 'w1');

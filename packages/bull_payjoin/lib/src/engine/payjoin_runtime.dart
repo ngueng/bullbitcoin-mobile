@@ -240,6 +240,14 @@ abstract interface class _PayjoinRuntimeContract {
   });
   Future<Result<List<PayjoinInputReservation>, PayjoinFailure>>
   inputReservations();
+  Future<Result<void, PayjoinFailure>> linkExternalId({
+    required BitcoinNetwork network,
+    required String sessionId,
+    required String externalId,
+  });
+  Future<Result<Map<String, String>, PayjoinFailure>> externalLinks({
+    required BitcoinNetwork network,
+  });
   Future<Result<PayjoinPolicy, PayjoinFailure>> load();
   Stream<Result<PayjoinPolicy, PayjoinFailure>> watchPolicy();
   Future<Result<PayjoinPolicy, PayjoinFailure>> setActionEnabled(
@@ -669,6 +677,35 @@ final class _PayjoinRoles implements _PayjoinRuntimeContract {
   }
 
   @override
+  Future<Result<void, PayjoinFailure>> linkExternalId({
+    required BitcoinNetwork network,
+    required String sessionId,
+    required String externalId,
+  }) async {
+    try {
+      await _engine.linkExternalId(
+        network: network,
+        sessionId: sessionId,
+        externalId: externalId,
+      );
+      return const Ok(null);
+    } catch (_) {
+      return const Err(PayjoinStorageFailure('External link update failed'));
+    }
+  }
+
+  @override
+  Future<Result<Map<String, String>, PayjoinFailure>> externalLinks({
+    required BitcoinNetwork network,
+  }) async {
+    try {
+      return Ok(await _engine.getExternalLinks(network: network));
+    } catch (_) {
+      return const Err(PayjoinStorageFailure('External link lookup failed'));
+    }
+  }
+
+  @override
   Future<Result<PayjoinPolicy, PayjoinFailure>> load() async {
     try {
       return Ok(await _policy.load());
@@ -886,6 +923,22 @@ final class _SessionsRole implements PayjoinSessions {
   @override
   Future<Result<List<PayjoinInputReservation>, PayjoinFailure>>
   inputReservations() => _runtime.inputReservations();
+
+  @override
+  Future<Result<void, PayjoinFailure>> linkExternalId({
+    required BitcoinNetwork network,
+    required String sessionId,
+    required String externalId,
+  }) => _runtime.linkExternalId(
+    network: network,
+    sessionId: sessionId,
+    externalId: externalId,
+  );
+
+  @override
+  Future<Result<Map<String, String>, PayjoinFailure>> externalLinks({
+    required BitcoinNetwork network,
+  }) => _runtime.externalLinks(network: network);
 }
 
 final class _PolicyRole implements PayjoinPolicyAccess {

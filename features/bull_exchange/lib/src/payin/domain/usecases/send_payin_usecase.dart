@@ -42,13 +42,14 @@ class SendPayinUsecase {
       session: session,
       effect: effect,
       now: clock.now,
-      send: (built) => _send(built, bitcoin),
+      send: (built) => _send(built, bitcoin, effect.order.orderId),
     );
   }
 
   Future<PayinBroadcastOutcome> _send(
     PayinBuilt<PayinSpend> built,
     BitcoinNetwork bitcoin,
+    String orderId,
   ) async {
     if (built.spend.walletAttempt != null) {
       return const PayinBroadcastNotSent(PayinNotSentReason.walletBusy);
@@ -69,6 +70,7 @@ class SendPayinUsecase {
         built,
         payin,
         bitcoin,
+        orderId,
       ),
       SignedBitcoinPayin() ||
       SignedLiquidPayin() ||
@@ -84,6 +86,7 @@ class SendPayinUsecase {
     PayinBuilt<PayinSpend> built,
     PayjoinPayin<PreparedBitcoinSpend> payin,
     BitcoinNetwork bitcoin,
+    String orderId,
   ) async {
     final PreparedPayjoinOriginal original;
     switch (await preparePayjoinOriginal(
@@ -113,6 +116,7 @@ class SendPayinUsecase {
     )) {
       case Ok(value: final sender):
         unawaited(_label(sender.originalTxId, built.walletId));
+        unawaited(_linkOrder(bitcoin, sender.id, orderId));
         return PayinHandedToPayjoin(sender.id, sender.originalTxId);
       case Err(failure: PayjoinSpendBlockedFailure()):
         return const PayinBroadcastNotSent(PayinNotSentReason.walletBusy);
@@ -128,6 +132,7 @@ class SendPayinUsecase {
                   kept.isOngoing &&
                   kept.walletId == built.walletId &&
                   kept.amountSat == payin.amountSat) {
+                unawaited(_linkOrder(bitcoin, kept.id, orderId));
                 return PayinHandedToPayjoin(kept.id, kept.originalTxId);
               }
             }
@@ -137,6 +142,27 @@ class SendPayinUsecase {
           case Err():
             return PayinBroadcastOutcomeUnknown(built.txid);
         }
+    }
+  }
+
+  Future<void> _linkOrder(
+    BitcoinNetwork network,
+    String sessionId,
+    String orderId,
+  ) async {
+    try {
+      final result = await _payjoinSessions.linkExternalId(
+        network: network,
+        sessionId: sessionId,
+        externalId: orderId,
+      );
+      if (result case Err(:final failure)) {
+        log.warning(
+          'Payin payjoin order link failed: ${failure.runtimeType}',
+        );
+      }
+    } on Object {
+      log.warning('Payin payjoin order link failed');
     }
   }
 

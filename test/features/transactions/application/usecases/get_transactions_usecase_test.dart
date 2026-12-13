@@ -96,6 +96,7 @@ void main() {
 
   setUpAll(() {
     registerFallbackValue(PayjoinSessionFilter());
+    registerFallbackValue(BitcoinNetwork.mainnet);
   });
 
   setUp(() {
@@ -127,6 +128,9 @@ void main() {
     ).thenAnswer((_) async => Ok([]));
     when(() => swapStore.all(walletId: any(named: 'walletId')))
         .thenAnswer((_) async => const bb.Ok([]));
+    when(
+      () => payjoinSessions.externalLinks(network: any(named: 'network')),
+    ).thenAnswer((_) async => const bb.Ok(<String, String>{}));
     when(() => mainnetOrderRepository.getOrders())
         .thenAnswer((_) async => Ok(orders));
     when(() => labelExchangeOrdersUsecase.execute(orders: orders))

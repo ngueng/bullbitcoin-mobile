@@ -105,6 +105,7 @@ final class BuyTestReceiver extends Fake implements PayjoinReceiver {
 final class BuyTestPayjoinSessions extends Fake implements PayjoinSessions {
   final List<PayjoinSession> ongoing;
   var lists = 0;
+  final linked = <String, String>{};
 
   BuyTestPayjoinSessions(this.ongoing);
 
@@ -114,6 +115,16 @@ final class BuyTestPayjoinSessions extends Fake implements PayjoinSessions {
   ) async {
     lists++;
     return Ok(ongoing);
+  }
+
+  @override
+  Future<Result<void, PayjoinFailure>> linkExternalId({
+    required BitcoinNetwork network,
+    required String sessionId,
+    required String externalId,
+  }) async {
+    linked[sessionId] = externalId;
+    return const Ok(null);
   }
 }
 

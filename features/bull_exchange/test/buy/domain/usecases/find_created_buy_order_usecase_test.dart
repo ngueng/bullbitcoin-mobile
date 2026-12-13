@@ -28,10 +28,12 @@ final _sentAt = DateTime.utc(2026, 11, 24, 10);
 Future<Result<BuyOrder, ExchangeReadFailure>> _find(
   BuyTestOrders orders,
   BuyPayjoinUris uris,
-  BuyRequest request,
-) => FindCreatedBuyOrderUsecase(
+  BuyRequest request, {
+  BuyTestPayjoinSessions? payjoinSessions,
+}) => FindCreatedBuyOrderUsecase(
   FindCreatedOrderUsecase(exchangeForTesting(orders: (_) => orders)),
   uris,
+  payjoinSessions: payjoinSessions,
 ).execute(buySession, request, _sentAt);
 
 void main() {
@@ -39,12 +41,19 @@ void main() {
       'attached', () async {
     final orders = BuyTestOrders()..listed = Ok([buyOrder()]);
     final uris = BuyPayjoinUris();
+    final sessions = BuyTestPayjoinSessions(const []);
     final request = _request();
-    uris.attachToRequest(request, _bip21);
-    final read = await _find(orders, uris, request);
+    uris.attachToRequest(request, _bip21, sessionId: 'pj-recovered');
+    final read = await _find(
+      orders,
+      uris,
+      request,
+      payjoinSessions: sessions,
+    );
     expect((read as Ok<BuyOrder, ExchangeReadFailure>).value.bip21URI, _bip21);
     expect(orders.log, ['list buy']);
     expect(uris.withBip21(buyOrder()).bip21URI, _bip21);
+    expect(sessions.linked, {'pj-recovered': buyOrder().orderId});
   });
 
   test('no match is missing and attaches nothing', () async {

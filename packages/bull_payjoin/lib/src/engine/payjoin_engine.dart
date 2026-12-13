@@ -3417,6 +3417,22 @@ class PayjoinRepositoryImpl implements PayjoinRepository {
   /// real, valid PSBT for the codec to decode (the existing payjoin
   /// datasource tests document the same offline-fixture constraint), which
   /// isn't practical to construct in a unit test.
+  @override
+  Future<void> linkExternalId({
+    required primitives.BitcoinNetwork network,
+    required String sessionId,
+    required String externalId,
+  }) => _localPayjoinDatasource.storeExternalLink(
+    network: network,
+    sessionId: sessionId,
+    externalId: externalId,
+  );
+
+  @override
+  Future<Map<String, String>> getExternalLinks({
+    required primitives.BitcoinNetwork network,
+  }) => _localPayjoinDatasource.fetchExternalLinks(network: network);
+
   @visibleForTesting
   Future<void> labelCompletedPayjoinSend(
     String txId, {
