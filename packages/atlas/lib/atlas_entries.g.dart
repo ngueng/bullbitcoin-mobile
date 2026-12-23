@@ -8,7 +8,7 @@ import 'package:atlas/atlas_entry.dart';
 
 /// SHA-256 of `packages/atlas/manifest.yaml` when this registry was generated.
 const String atlasGeneratedFrom =
-    '29c1f93211206d00dd794870b6a9c3828a69fed39834432a3e66837799058574';
+    '7f0c9a314b7e73d707c5a27d705366e800cf2d2e9255f075fac586751c692547';
 
 /// Every entry of `packages/atlas/manifest.yaml`, in manifest order.
 const List<AtlasEntry> atlasEntries = <AtlasEntry>[
@@ -71,6 +71,17 @@ const List<AtlasEntry> atlasEntries = <AtlasEntry>[
     path: '/settings/pin-code',
     source: 'features/access/lib/src/routes.dart:47',
     status: 'covered',
+  ),
+  AtlasEntry(
+    id: 'home-scan-anything',
+    flow: 'home',
+    title: 'Scan anything',
+    kind: 'route',
+    name: 'scanAnything',
+    path: '/scan-anything',
+    source: 'features/scan_anything/lib/src/scan_anything_feature.dart:91',
+    status: 'placeholder',
+    note: 'Universal QR, NFC, and clipboard scanner with action sheet.',
   ),
   AtlasEntry(
     id: 'home-wallet',

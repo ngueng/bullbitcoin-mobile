@@ -39,6 +39,7 @@ import 'package:bull_ui/bull_ui.dart'
 import 'package:settings/settings.dart';
 import 'package:shortcuts/shortcuts.dart';
 import 'package:shortcuts/setup.dart';
+import 'package:scan_anything/scan_anything.dart';
 import 'package:bull_logs/bull_logs.dart';
 import 'package:btc_map/btc_map.dart';
 import 'package:provisioning/provisioning.dart' show NetworkWalletProvisioning;
@@ -246,7 +247,10 @@ class AppRouter {
       case Shortcut.priceHistory:
         unawaited(BitcoinPriceFeature.showChart(context));
       // Wallet Home only: never offered on the Exchange home.
-      case Shortcut.map || Shortcut.exchange || Shortcut.toggleAmounts:
+      case Shortcut.map ||
+          Shortcut.exchange ||
+          Shortcut.toggleAmounts ||
+          Shortcut.scan:
         break;
     }
   }
@@ -309,6 +313,8 @@ class AppRouter {
         unawaited(BitcoinPriceFeature.showChart(context));
       case Shortcut.pay:
         context.pushNamed(PayRoute.pay.name);
+      case Shortcut.scan:
+        unawaited(ScanAnythingNavigation.open(context));
       case Shortcut.exchange:
         if (locator<Exchange>().currentAccess is ExchangeAccessDisabled) {
           unawaited(_activateExchange(context));
@@ -616,6 +622,7 @@ class AppRouter {
       send.payment,
       locator<CoinsFeature>().route,
       ...locator<SwapFeature>().routes,
+      ...locator<ScanAnythingFeature>().routes,
       ...exchange.buyRoutes,
       ...exchange.fundingRoutes,
       ?exchange.sellRoute,

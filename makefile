@@ -267,6 +267,7 @@ translations:
 	@(cd features/shortcuts && $(gen-l10n))
 	@(cd features/signers && $(gen-l10n))
 	@(cd features/scanning && $(gen-l10n))
+	@(cd features/scan_anything && $(gen-l10n))
 	@(cd features/mnemonic_entry && $(gen-l10n))
 	@(cd features/backups && $(gen-l10n))
 	@(cd features/backup_metadata && $(gen-l10n))

@@ -24,6 +24,7 @@ workspace:
   - features/onboarding
   - features/mnemonic_entry
   - features/scanning
+  - features/scan_anything
   - features/settings
   - features/signers
   - features/access
@@ -110,6 +111,7 @@ dependencies:
   onboarding:
   mnemonic_entry:
   scanning:
+  scan_anything:
   settings:
   signers:
   silent:

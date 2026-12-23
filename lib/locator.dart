@@ -39,6 +39,8 @@ import 'package:swaps/swaps.dart'
 import 'package:secrets/storage.dart';
 import 'package:secrets/metadata_backup.dart' show MetadataBackupRestore;
 import 'package:wallet_import/setup.dart';
+import 'package:wallet_import/wallet_import.dart' show ImportNavigation;
+import 'package:scan_anything/scan_anything.dart';
 import 'package:labels/labels.dart';
 import 'package:electrum/electrum.dart';
 import 'package:secrets/bip85.dart';
@@ -62,6 +64,7 @@ import 'package:network/network.dart'
         ExternalTorProxyDiagnostic,
         ExternalTorProxyStatusAttention,
         NetworkFeature,
+        NetworkNavigation,
         NetworkPrivacy,
         OnionSetup,
         OnionSetupActions,
@@ -109,7 +112,8 @@ import 'package:onboarding/setup.dart';
 import 'package:receive/receive.dart' show Receive;
 import 'package:receive/routes.dart' show ReceiveNavigation;
 import 'package:receive/setup.dart' show ReceiveFeature;
-import 'package:send/send.dart' show ReplaceByFee, SendNavigation;
+import 'package:send/send.dart'
+    show BroadcastSignedTxRoute, ReplaceByFee, SendNavigation;
 import 'package:shortcuts/setup.dart';
 import 'package:silent/silent.dart';
 import 'package:silent/setup.dart';
@@ -790,6 +794,45 @@ class AppLocator {
           context.goNamed(WalletRoute.walletHome.name);
         },
         onExit: (context) => context.goNamed(WalletRoute.walletHome.name),
+      ),
+    );
+    locator.registerSingleton(
+      ScanAnythingFeature.mount(
+        environment: () => locator<Preferences>(),
+        inventory: () => inventory,
+        silent: () => locator.isRegistered<Silent>() ? locator<Silent>() : null,
+        isArkEnabled: () =>
+            locator.isRegistered<ArkExperimental>() &&
+            locator<ArkExperimental>().effective.value,
+        links: () => locator<Mempool>().links,
+        canSwapTo: (network) => locator<SwapFeature>().canTransferTo(network),
+        actions: ScanActionHandlers(
+          openSend: (context, paymentRequest) =>
+              SendNavigation.openPaymentRequest(context, paymentRequest),
+          openSilentSend: (context, silentAddress) =>
+              SendNavigation.openSilent(context, paymentRequest: silentAddress),
+          openSwap: (context, {required address, required network}) =>
+              SwapNavigation.openExternalTransfer(
+                context,
+                address: address,
+                network: network,
+              ),
+          openSignedTransaction: (context, payload) =>
+              BroadcastSignedTxRoute.openWithPayload(context, payload),
+          openWatchOnlyImport: (context, input) =>
+              ImportNavigation.openWatchOnly(context, input: input),
+          openAddElectrumServer:
+              (context, {required url, required enableSsl}) =>
+                  NetworkNavigation.openAddElectrumServer(
+                    context,
+                    url: url,
+                    enableSsl: enableSsl,
+                  ),
+          openWallet: (context, wallet) => context.pushNamed<void>(
+            WalletRoute.walletDetail.name,
+            pathParameters: {'walletId': wallet.id},
+          ),
+        ),
       ),
     );
 

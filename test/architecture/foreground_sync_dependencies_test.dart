@@ -41,6 +41,7 @@ const _allowedTargets = <String, String>{
   'overview': 'bitcoin_price shortcuts silent startup swap',
   'receive': 'address_view signers transactions',
   'recoverbull': 'backup_metadata',
+  'scan_anything': 'address_view scanning silent wallet_import',
   'scanning': 'signers',
   'send': 'address_view ark coins fees label_editor receive scanning signers silent transactions',
   'settings': 'access address_view all_seed_view ark backups bip85 bitcoin_price bull_exchange fees label_editor network receive recoverbull send signers silent swap transactions wallet_import',
