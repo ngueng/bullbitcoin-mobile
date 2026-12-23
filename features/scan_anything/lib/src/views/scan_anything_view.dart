@@ -7,6 +7,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:scanning/scanning.dart';
 
+import '../domain/scan_result.dart';
 import '../presentation/scan_anything_cubit.dart';
 import '../presentation/scan_anything_l10n.dart';
 import '../presentation/scan_anything_state.dart';
@@ -41,6 +42,12 @@ class _ScanAnythingViewState extends State<ScanAnythingView> {
     final cubit = context.read<ScanAnythingCubit>();
     final result = await cubit.classify(raw);
     if (result == null || !mounted) return;
+    if (result is SecretDetectedScanResult && _manualText.isNotEmpty) {
+      setState(() {
+        _manualText = '';
+        _manualController.clear();
+      });
+    }
     _sheetOpen = true;
     try {
       await ScanResultSheet.show(
@@ -104,99 +111,112 @@ class _ScanAnythingViewState extends State<ScanAnythingView> {
     final colors = context.bull;
     return BullScaffold(
       backgroundColor: colors.onSurfaceFixed,
-      body: Stack(
-        fit: StackFit.expand,
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          QrScannerWidget(onScanned: (data) => unawaited(_handleInput(data))),
-          SafeArea(
-            child: Column(
+          Expanded(
+            child: Stack(
+              fit: StackFit.expand,
               children: [
-                Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: BullSpacing.sm,
-                    vertical: BullSpacing.xs,
-                  ),
-                  child: Row(
-                    children: [
-                      SizedBox.square(
-                        dimension: BullSizes.touchTarget,
-                        child: IconButton(
-                          tooltip: MaterialLocalizations.of(context)
-                              .closeButtonTooltip,
-                          onPressed: () => Navigator.of(context).maybePop(),
-                          icon: BullGlyph(
-                            BullGlyphShape.close,
-                            color: colors.onPrimaryFixed,
-                          ),
-                        ),
-                      ),
-                      Expanded(
-                        child: BullText(
-                          loc.title.toUpperCase(),
-                          textAlign: TextAlign.center,
-                          style: context.bullType.headline,
-                          color: colors.onPrimaryFixed,
-                        ),
-                      ),
-                      const SizedBox(width: BullSizes.touchTarget),
-                    ],
-                  ),
+                QrScannerWidget(
+                  onScanned: (data) => unawaited(_handleInput(data)),
                 ),
-                const Spacer(),
-                Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: BullSpacing.page,
-                  ),
-                  child: BullText(
-                    loc.viewfinderHint,
-                    textAlign: TextAlign.center,
-                    style: context.bullType.caption,
-                    color: colors.onPrimaryFixed,
-                  ),
-                ),
-                const Gap(BullSpacing.md),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    BullSpacing.page,
-                    0,
-                    BullSpacing.page,
-                    BullSpacing.md,
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Row(
+                SafeArea(
+                  bottom: false,
+                  child: Align(
+                    alignment: Alignment.topCenter,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: BullSpacing.sm,
+                        vertical: BullSpacing.xs,
+                      ),
+                      child: Row(
                         children: [
-                          Expanded(
-                            child: BullButton.onDark(
-                              label: loc.paste,
-                              uppercase: true,
-                              onPressed: _pasteAndClassify,
-                            ),
-                          ),
-                          if (state.nfcAvailable) ...[
-                            const Gap(BullSpacing.xs),
-                            Expanded(
-                              child: BullButton.onDark(
-                                label: loc.readNfc,
-                                uppercase: true,
-                                onPressed: _openNfc,
+                          SizedBox.square(
+                            dimension: BullSizes.touchTarget,
+                            child: IconButton(
+                              tooltip: MaterialLocalizations.of(context)
+                                  .closeButtonTooltip,
+                              onPressed: () => Navigator.of(context).maybePop(),
+                              icon: BullGlyph(
+                                BullGlyphShape.close,
+                                color: colors.onPrimaryFixed,
                               ),
                             ),
-                          ],
+                          ),
+                          Expanded(
+                            child: BullText(
+                              loc.title.toUpperCase(),
+                              textAlign: TextAlign.center,
+                              style: context.bullType.headline,
+                              color: colors.onPrimaryFixed,
+                            ),
+                          ),
+                          const SizedBox(width: BullSizes.touchTarget),
                         ],
                       ),
-                      const Gap(BullSpacing.xs),
-                      BullButton.onDark(
-                        label: loc.enterTextManually,
-                        onPressed: () => context
-                            .read<ScanAnythingCubit>()
-                            .toggleManualEntry(true),
-                      ),
-                    ],
+                    ),
                   ),
                 ),
               ],
+            ),
+          ),
+          DecoratedBox(
+            decoration: BoxDecoration(
+              color: colors.onSurfaceFixed,
+              border: Border(top: BorderSide(color: colors.border)),
+            ),
+            child: SafeArea(
+              top: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  BullSpacing.page,
+                  BullSpacing.sm,
+                  BullSpacing.page,
+                  BullSpacing.md,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    BullText(
+                      loc.viewfinderHint,
+                      textAlign: TextAlign.center,
+                      style: context.bullType.caption,
+                      color: colors.onPrimaryFixed,
+                    ),
+                    const Gap(BullSpacing.sm),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: BullButton.onDark(
+                            label: loc.paste,
+                            uppercase: true,
+                            onPressed: _pasteAndClassify,
+                          ),
+                        ),
+                        if (state.nfcAvailable) ...[
+                          const Gap(BullSpacing.xs),
+                          Expanded(
+                            child: BullButton.onDark(
+                              label: loc.readNfc,
+                              uppercase: true,
+                              onPressed: _openNfc,
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                    const Gap(BullSpacing.xs),
+                    BullButton.onDark(
+                      label: loc.enterTextManually,
+                      onPressed: () => context
+                          .read<ScanAnythingCubit>()
+                          .toggleManualEntry(true),
+                    ),
+                  ],
+                ),
+              ),
             ),
           ),
         ],

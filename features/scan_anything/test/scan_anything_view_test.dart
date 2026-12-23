@@ -195,7 +195,8 @@ void main() {
     expect(find.text('Secret Material Detected'), findsOneWidget);
     expect(find.text('Recovery phrase detected'), findsOneWidget);
     expect(find.textContaining('COPY'), findsNothing);
-    // The raw mnemonic must not appear inside the sheet.
+    // The raw mnemonic must not appear inside the sheet OR linger in the input.
+    expect(find.textContaining('abandon'), findsNothing);
     expect(find.text('SCAN AGAIN'), findsOneWidget);
   });
 }
