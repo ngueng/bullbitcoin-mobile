@@ -18,11 +18,25 @@ abstract final class SendNavigation {
         extra: SendRouteArgs<WalletKey>(wallet: wallet),
       );
 
-  static Future<void> openSilent(BuildContext context) =>
-      context.pushNamed<void>(
-        SendRoute.send.name,
-        extra: const SendRouteArgs<WalletKey>.sp(),
-      );
+  static Future<void> openSilent(
+    BuildContext context, {
+    String? paymentRequest,
+  }) => context.pushNamed<void>(
+    SendRoute.send.name,
+    extra: SendRouteArgs<WalletKey>.sp(initialPaymentRequest: paymentRequest),
+  );
+
+  static Future<void> openPaymentRequest(
+    BuildContext context,
+    String paymentRequest, {
+    WalletKey? wallet,
+  }) => context.pushNamed<void>(
+    SendRoute.send.name,
+    extra: SendRouteArgs<WalletKey>(
+      wallet: wallet,
+      initialPaymentRequest: paymentRequest,
+    ),
+  );
 
   static Future<void> openSelected(
     BuildContext context,

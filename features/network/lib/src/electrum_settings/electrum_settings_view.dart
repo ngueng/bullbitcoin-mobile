@@ -1,4 +1,5 @@
 import '../network_l10n.dart';
+import 'widgets/add_custom_server_bottom_sheet.dart';
 import 'widgets/add_custom_server_button.dart';
 import 'widgets/draggable_server_list.dart';
 import 'widgets/set_advanced_options_bottom_sheet.dart';
@@ -11,7 +12,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 class ElectrumSettingsView extends StatefulWidget {
-  const ElectrumSettingsView({super.key});
+  final ({String url, bool enableSsl})? initialServer;
+
+  const ElectrumSettingsView({super.key, this.initialServer});
 
   @override
   State<ElectrumSettingsView> createState() => _ElectrumSettingsViewState();
@@ -19,6 +22,33 @@ class ElectrumSettingsView extends StatefulWidget {
 
 class _ElectrumSettingsViewState extends State<ElectrumSettingsView> {
   final _indicator = GlobalKey<BullRefreshIndicatorState>();
+  var _openedInitialServer = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final initial = widget.initialServer;
+    if (initial != null) {
+      WidgetsBinding.instance.addPostFrameCallback(
+        (_) => _openInitial(initial),
+      );
+    }
+  }
+
+  Future<void> _openInitial(({String url, bool enableSsl}) initial) async {
+    if (_openedInitialServer || !mounted) return;
+    _openedInitialServer = true;
+    final result = await AddCustomServerBottomSheet.show(
+      context,
+      initialUrl: initial.url,
+      initialEnableSsl: initial.enableSsl,
+    );
+    if (result != null && mounted) {
+      context.read<ElectrumSettingsBloc>().add(
+        ElectrumCustomServerAdded(url: result.url, enableSsl: result.enableSsl),
+      );
+    }
+  }
 
   @override
   Widget build(BuildContext context) {

@@ -83,6 +83,7 @@ SendCubit createPaymentCubit({
   final quotes = Send.open(preferences: d.preferences);
   return SendCubit(
     walletKey: args?.wallet,
+    initialPaymentRequest: args?.initialPaymentRequest,
     mode: switch (spWalletLabel) {
       final label? => SendModeSp(walletLabel: label),
       null => const SendModeBitcoin(),

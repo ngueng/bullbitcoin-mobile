@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:primitives/primitives.dart';
 import 'package:silent/src/domain/entities/sp_recipient.dart';
+import 'package:silent/src/domain/ports/sp_recipient_address_validator_port.dart';
 import 'package:silent/src/domain/entities/sp_tx_draft.dart';
 import 'package:silent/src/domain/usecases/check_sp_wallet_setup_usecase.dart';
 import 'package:silent/src/domain/usecases/get_sp_feature_gate_usecase.dart';
@@ -84,6 +85,10 @@ abstract interface class Silent {
   Future<Result<void, SilentFailure>> syncWallet();
   Future<Result<BitcoinNetwork?, SilentFailure>> network();
   Future<Result<Sats, SilentFailure>> validateAmount(Sats amountSat);
+  Future<Result<bool, SilentFailure>> isSilentPaymentAddress(
+    String address,
+    BitcoinNetwork network,
+  );
   Future<Result<SilentRecipient, SilentFailure>> validateRecipient({
     required String input,
     required Sats amountSat,
@@ -214,6 +219,28 @@ final class SilentCapability implements Silent {
   @override
   Future<Result<Sats, SilentFailure>> validateAmount(Sats amountSat) async =>
       _validateSpAmountUsecase.execute(amountSat);
+
+  /// Whether [address] is a valid Silent Payment address on [network], even
+  /// when no Silent Payment wallet is set up on this device.
+  @override
+  Future<Result<bool, SilentFailure>> isSilentPaymentAddress(
+    String address,
+    BitcoinNetwork network,
+  ) async {
+    final trimmed = address.trim();
+    if (trimmed.isEmpty) return const Ok(false);
+    switch (await _validateSpRecipientUsecase.validator
+        .validateRecipientAddress(trimmed, network)) {
+      case Ok(value: SpRecipientAddressType.silentPayment):
+        return const Ok(true);
+      case Ok(value: SpRecipientAddressType.standard):
+      case Err(failure: SilentInvalidAddress()):
+      case Err(failure: SilentAddressNetworkMismatch()):
+        return const Ok(false);
+      case Err(:final failure):
+        return Err(failure);
+    }
+  }
 
   @override
   Future<Result<SilentRecipient, SilentFailure>> validateRecipient({

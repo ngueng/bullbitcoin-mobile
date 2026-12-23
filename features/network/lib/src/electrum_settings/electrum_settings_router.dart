@@ -20,13 +20,22 @@ class ElectrumSettingsRouter {
   }) => GoRoute(
     name: ElectrumSettingsRoute.electrumSettings.name,
     path: ElectrumSettingsRoute.electrumSettings.path,
-    builder: (_, _) => BlocProvider(
-      create: (_) =>
-          createBloc()..add(const ElectrumSettingsLoaded(isLiquid: false)),
-      child: TorSettingsScope(
-        createCubit: createTorCubit,
-        child: const ElectrumSettingsView(),
-      ),
-    ),
+    builder: (_, state) {
+      final initialServer = switch (state.extra) {
+        (url: final String url, enableSsl: final bool enableSsl) => (
+          url: url,
+          enableSsl: enableSsl,
+        ),
+        _ => null,
+      };
+      return BlocProvider(
+        create: (_) =>
+            createBloc()..add(const ElectrumSettingsLoaded(isLiquid: false)),
+        child: TorSettingsScope(
+          createCubit: createTorCubit,
+          child: ElectrumSettingsView(initialServer: initialServer),
+        ),
+      );
+    },
   );
 }

@@ -1,6 +1,7 @@
 import 'package:swaps/order_swaps.dart';
 import 'package:sync/sync.dart' hide Wallet;
-import 'package:primitives/primitives.dart' show BitcoinNetwork, LiquidNetwork;
+import 'package:primitives/primitives.dart'
+    show BitcoinNetwork, LiquidNetwork, Network;
 import 'package:address_view/address_view.dart';
 import 'package:swap_feature/src/domain/usecases/load_transfer_preferences_usecase.dart';
 import 'package:swap_feature/src/domain/usecases/read_transfer_payment_animations_usecase.dart';
@@ -62,6 +63,8 @@ part 'transfer_bloc.freezed.dart';
 class TransferBloc extends Bloc<TransferEvent, TransferState>
     implements FeeModalActionsPort, FeeModalStatePort {
   TransferBloc({
+    this._initialExternalAddress,
+    this._initialDestinationNetwork,
     required this._loadPreferencesUsecase,
     this._getSwapAmountQuotesUsecase,
     required this._getWalletsUsecase,
@@ -148,6 +151,8 @@ class TransferBloc extends Bloc<TransferEvent, TransferState>
   final GetSwapAmountQuotesUsecase? _getSwapAmountQuotesUsecase;
   Timer? _amountQuoteTimer;
   int? _preparingAmountGeneration;
+  final String? _initialExternalAddress;
+  final Network? _initialDestinationNetwork;
   final LoadTransferPreferencesUsecase _loadPreferencesUsecase;
   final LoadSwapWalletsUsecase _getWalletsUsecase;
   final LoadTransferNetworkFeesUsecase _loadNetworkFeesUsecase;
@@ -320,6 +325,26 @@ class TransferBloc extends Bloc<TransferEvent, TransferState>
           ? (bitcoinWallets.where((wallet) => wallet.isDefault).firstOrNull ??
                 bitcoinWallets.first)
           : null;
+      final initialDestinationNetwork = _initialDestinationNetwork;
+      if (initialDestinationNetwork is LiquidNetwork &&
+          bitcoinWallets.isNotEmpty) {
+        fromWallet =
+            bitcoinWallets.where((wallet) => wallet.isDefault).firstOrNull ??
+            bitcoinWallets.first;
+        toWallet = liquidWallets.isNotEmpty
+            ? (liquidWallets.where((wallet) => wallet.isDefault).firstOrNull ??
+                  liquidWallets.first)
+            : null;
+      } else if (initialDestinationNetwork is BitcoinNetwork &&
+          liquidWallets.isNotEmpty) {
+        fromWallet =
+            liquidWallets.where((wallet) => wallet.isDefault).firstOrNull ??
+            liquidWallets.first;
+        toWallet = bitcoinWallets.isNotEmpty
+            ? (bitcoinWallets.where((wallet) => wallet.isDefault).firstOrNull ??
+                  bitcoinWallets.first)
+            : null;
+      }
       final pendingResult = await _orders.getPendingOrders();
       if (pendingResult case Ok(:final value)) {
         final activeNetwork = settings.activeNetwork;
@@ -367,6 +392,13 @@ class TransferBloc extends Bloc<TransferEvent, TransferState>
         _amountQuoteTimer ??= Timer.periodic(const Duration(minutes: 1), (_) {
           if (!isClosed) add(const TransferAmountQuotesRequested());
         });
+      }
+      final initialAddress = _initialExternalAddress;
+      if (!isClosed &&
+          initialAddress != null &&
+          initialAddress.trim().isNotEmpty) {
+        add(const TransferEvent.sendToExternalToggled(true));
+        add(TransferEvent.externalAddressChanged(initialAddress.trim()));
       }
 
       final maxAmountSat = fromWallet != null

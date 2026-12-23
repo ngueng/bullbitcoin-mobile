@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/widgets.dart';
+import 'package:primitives/primitives.dart' show Network;
 import 'package:swaps/swaps.dart' show ChainSwap;
 import 'package:swap_feature/src/presentation/transfer_bloc.dart';
 import 'package:swap_feature/src/presentation/internal_ark_transfer_cubit.dart';
@@ -42,29 +43,49 @@ bool shouldNavigateOnTransferBroadcast(
 
 class SwapRouter {
   static GoRoute route({
-    required TransferBloc Function() createTransfer,
+    required TransferBloc Function({
+      String? initialExternalAddress,
+      Network? initialDestinationNetwork,
+    })
+    createTransfer,
     required InternalArkTransferCubit Function() createArk,
   }) => GoRoute(
     name: TransferRoute.swap.name,
     path: TransferRoute.swap.path,
-    builder: (context, state) => BlocProvider(
-      create: (_) => createTransfer()..add(const TransferStarted()),
-      child: BlocListener<TransferBloc, TransferState>(
-        listenWhen: (previous, current) =>
-            previous.signedPsbt.isEmpty &&
-            current.signedPsbt.isNotEmpty &&
-            ((current.swap != null && current.swap is ChainSwap) ||
-                current.isSameChainTransfer),
-        listener: (context, state) async {
-          final bloc = context.read<TransferBloc>();
-          await context.pushNamed(TransferRoute.confirmSwap.name, extra: bloc);
-          if (!bloc.isClosed && bloc.state.txId.isEmpty) {
-            bloc.add(const TransferEvent.amountEditingResumed());
-          }
-        },
-        child: InternalTransferView(createArkCubit: createArk),
-      ),
-    ),
+    builder: (context, state) {
+      final (externalAddress, destinationNetwork) = switch (state.extra) {
+        (
+          externalAddress: final String address,
+          destinationNetwork: final Network network,
+        ) =>
+          (address, network),
+        _ => (null, null),
+      };
+      return BlocProvider(
+        create: (_) => createTransfer(
+          initialExternalAddress: externalAddress,
+          initialDestinationNetwork: destinationNetwork,
+        )..add(const TransferStarted()),
+        child: BlocListener<TransferBloc, TransferState>(
+          listenWhen: (previous, current) =>
+              previous.signedPsbt.isEmpty &&
+              current.signedPsbt.isNotEmpty &&
+              ((current.swap != null && current.swap is ChainSwap) ||
+                  current.isSameChainTransfer),
+          listener: (context, state) async {
+            final bloc = context.read<TransferBloc>();
+            await context.pushNamed(
+              TransferRoute.confirmSwap.name,
+              extra: bloc,
+            );
+            if (!bloc.isClosed && bloc.state.txId.isEmpty) {
+              bloc.add(const TransferEvent.amountEditingResumed());
+            }
+          },
+          child: InternalTransferView(createArkCubit: createArk),
+        ),
+      );
+    },
     routes: [
       GoRoute(
         name: TransferRoute.confirmSwap.name,

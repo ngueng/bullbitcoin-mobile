@@ -19,4 +19,13 @@ abstract final class NetworkNavigation {
     NetworkSection.tor => TorSettingsRoute.torSettings.name,
     NetworkSection.status => serviceStatusRouteName,
   });
+
+  static Future<void> openAddElectrumServer(
+    BuildContext context, {
+    required String url,
+    required bool enableSsl,
+  }) => context.pushNamed<void>(
+    ElectrumSettingsRoute.electrumSettings.name,
+    extra: (url: url, enableSsl: enableSsl),
+  );
 }

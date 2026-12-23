@@ -17,9 +17,20 @@ class CustomServerInput {
 }
 
 class AddCustomServerBottomSheet extends StatefulWidget {
-  const AddCustomServerBottomSheet({super.key});
+  final String? initialUrl;
+  final bool? initialEnableSsl;
 
-  static Future<CustomServerInput?> show(BuildContext context) {
+  const AddCustomServerBottomSheet({
+    super.key,
+    this.initialUrl,
+    this.initialEnableSsl,
+  });
+
+  static Future<CustomServerInput?> show(
+    BuildContext context, {
+    String? initialUrl,
+    bool? initialEnableSsl,
+  }) {
     final bloc = context.read<ElectrumSettingsBloc>();
 
     return showNetworkServerSheet<CustomServerInput>(
@@ -28,7 +39,10 @@ class AddCustomServerBottomSheet extends StatefulWidget {
         context: context,
         child: BlocProvider.value(
           value: bloc,
-          child: const AddCustomServerBottomSheet(),
+          child: AddCustomServerBottomSheet(
+            initialUrl: initialUrl,
+            initialEnableSsl: initialEnableSsl,
+          ),
         ),
       ),
     );
@@ -45,6 +59,20 @@ class _AddCustomServerBottomSheetState
   final _controller = TextEditingController();
   final _focusNode = FocusNode();
   ElectrumEncryptionDraft _ssl = (enabled: true, detected: false, onion: false);
+
+  @override
+  void initState() {
+    super.initState();
+    final initialUrl = widget.initialUrl;
+    if (initialUrl != null && initialUrl.isNotEmpty) {
+      _controller.text = initialUrl;
+      _ssl = updateElectrumEncryption(_ssl, initialUrl);
+    }
+    final initialEnableSsl = widget.initialEnableSsl;
+    if (initialEnableSsl != null) {
+      _ssl = (enabled: initialEnableSsl, detected: true, onion: _ssl.onion);
+    }
+  }
 
   @override
   void dispose() {
