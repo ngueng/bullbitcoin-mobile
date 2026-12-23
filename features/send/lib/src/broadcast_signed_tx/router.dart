@@ -33,6 +33,13 @@ enum BroadcastSignedTxRoute {
     broadcastHome.name,
     extra: (prepared: prepared, network: network),
   );
+
+  /// Opens the signed transaction reader with a scanned or pasted payload.
+  static Future<void> openWithPayload(BuildContext context, String payload) =>
+      context.pushNamed<void>(
+        broadcastHome.name,
+        extra: (initialPayload: payload),
+      );
 }
 
 ShellRoute broadcastSignedTxRoute({
@@ -47,25 +54,32 @@ ShellRoute broadcastSignedTxRoute({
   );
   return ShellRoute(
     builder: (context, state, child) {
-      final (prepared, network) = switch (state.extra) {
+      final (prepared, network, initialPayload) = switch (state.extra) {
         (
           prepared: final PreparedBitcoinSpend spend,
           network: final BitcoinNetwork chain,
         ) =>
-          (spend, chain),
-        _ => (null, null),
+          (spend, chain, null),
+        (initialPayload: final String payload) => (null, null, payload),
+        _ => (null, null, null),
       };
 
       return BlocProvider(
-        create: (_) => BroadcastSignedTxCubit(
-          broadcastImportedBitcoin: BroadcastImportedBitcoinUsecase(
-            spend,
-            environment,
-          ),
-          verifySignedTxUsecase: VerifyBroadcastSignedTxUsecase(spend),
-          prepared: prepared,
-          network: network,
-        ),
+        create: (_) {
+          final cubit = BroadcastSignedTxCubit(
+            broadcastImportedBitcoin: BroadcastImportedBitcoinUsecase(
+              spend,
+              environment,
+            ),
+            verifySignedTxUsecase: VerifyBroadcastSignedTxUsecase(spend),
+            prepared: prepared,
+            network: network,
+          );
+          if (initialPayload != null && initialPayload.trim().isNotEmpty) {
+            cubit.onQrScanned(initialPayload);
+          }
+          return cubit;
+        },
         child: child,
       );
     },

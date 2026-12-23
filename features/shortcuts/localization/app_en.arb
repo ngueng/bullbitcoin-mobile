@@ -13,6 +13,14 @@
   },
   "pay": "Pay",
   "@pay": {},
+  "scan": "Scan",
+  "@scan": {
+    "description": "Wallet shortcut opening the universal scanner."
+  },
+  "scanCaption": "Scan any QR code, NFC tag, or pasted text",
+  "@scanCaption": {
+    "description": "Subtitle for the Scan shortcut in the More sheet."
+  },
   "transfer": "Swap",
   "@transfer": {},
   "map": "Map",

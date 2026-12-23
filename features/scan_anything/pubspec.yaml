@@ -1,0 +1,44 @@
+name: scan_anything
+description: Universal QR, NFC, and clipboard scanner that identifies payloads and offers safe wallet actions.
+publish_to: none
+version: 0.1.0
+
+environment:
+  sdk: "3.14.3"
+  flutter: "3.50.3"
+
+resolution: workspace
+
+dependencies:
+  address_view:
+  ark:
+  bloc: ^9.2.1
+  bull_logger:
+  bull_ui:
+  electrum:
+  flutter:
+    sdk: flutter
+  flutter_bloc: ^9.1.1
+  flutter_localizations:
+    sdk: flutter
+  go_router: ^18.1.4
+  intl: any
+  material_ui: ^1.11.0
+  mempool:
+  meta: ^1.17.0
+  preferences:
+  primitives:
+  satoshifier:
+  scanning:
+  secrets:
+  silent:
+  url_launcher: ^6.3.2
+  wallet_import:
+
+flutter:
+  generate: true
+  uses-material-design: true
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter

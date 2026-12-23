@@ -1,0 +1,159 @@
+{
+  "@@locale": "en",
+  "title": "Scan Anything",
+  "viewfinderHint": "Point at any Bitcoin, Liquid, Lightning, Ark, key, transaction, or Electrum QR code",
+  "paste": "Paste",
+  "readNfc": "Read NFC",
+  "enterTextManually": "Enter text manually",
+  "useCamera": "Use camera",
+  "noCameraTitle": "Camera not available on this device",
+  "noCameraBody": "Paste or enter any payment request, address, transaction, watch-only key, or Electrum server.",
+  "manualInputLabel": "Payment request, key, transaction, or server",
+  "manualInputHint": "Paste or enter text to identify",
+  "identifyText": "Identify text",
+  "pasteFromClipboard": "Paste from clipboard",
+  "clipboardEmpty": "Clipboard is empty",
+  "nfcPrompt": "Hold your device near an NFC tag or card",
+  "copied": "Copied to clipboard",
+  "scanAgain": "Scan again",
+  "copy": "Copy",
+  "copyAddress": "Copy address",
+  "copyInvoice": "Copy invoice",
+  "copyTxid": "Copy transaction ID",
+  "copyRawHex": "Copy raw hex",
+  "copyServer": "Copy server address",
+  "copyKey": "Copy public key",
+  "copyExport": "Copy export",
+  "copyText": "Copy text",
+  "actionPay": "Pay",
+  "actionPayInvoice": "Pay invoice",
+  "actionSendArk": "Send via Ark",
+  "actionTransferToAddress": "Transfer to address",
+  "actionOpenExplorer": "Open in explorer",
+  "actionReviewBroadcast": "Review & broadcast",
+  "actionAddElectrum": "Add Electrum server",
+  "actionImportWatchOnly": "Import watch-only wallet",
+  "actionImportSelectedAccount": "Import selected account",
+  "actionOpenWallet": "Open {walletName}",
+  "@actionOpenWallet": {
+    "placeholders": {
+      "walletName": {
+        "type": "String"
+      }
+    }
+  },
+  "resultBitcoinPayment": "Bitcoin Payment Request",
+  "resultBitcoinAddress": "Bitcoin Address",
+  "resultLiquidPayment": "Liquid Payment Request",
+  "resultLiquidAddress": "Liquid Address",
+  "resultLightningInvoice": "Lightning Invoice",
+  "resultLightningAddress": "Lightning Address",
+  "resultArkAddress": "Ark Address",
+  "resultSilentPayment": "Silent Payment Address",
+  "resultTransactionId": "Transaction ID",
+  "resultSignedTransaction": "Signed Transaction",
+  "resultPsbt": "Partially Signed Transaction",
+  "resultElectrumServer": "Electrum Server",
+  "resultWatchOnlyKey": "Watch-Only Key",
+  "resultSignerExport": "Hardware Signer Export",
+  "resultOwnWallet": "Your Wallet Key",
+  "resultWrongNetwork": "Wrong Network",
+  "resultSecretDetected": "Secret Material Detected",
+  "resultUnknownText": "Unrecognized Text",
+  "badgeBitcoin": "Bitcoin",
+  "badgeLiquid": "Liquid",
+  "badgeLightning": "Lightning",
+  "badgeBip21": "BIP21",
+  "badgeBolt11": "BOLT11",
+  "badgeLnurl": "LNURL",
+  "badgeArk": "Ark",
+  "badgeSilentPayments": "Silent Payments",
+  "badgeMainnet": "Mainnet",
+  "badgeTestnet": "Testnet",
+  "badgeRegtest": "Regtest",
+  "badgeSignet": "Signet",
+  "badgeDisabled": "Disabled",
+  "badgeRawHex": "Raw Hex",
+  "badgePsbt": "PSBT",
+  "badgeTxid": "TXID",
+  "badgeSsl": "TLS / SSL",
+  "badgeTcp": "TCP",
+  "badgeWatchOnly": "Watch-Only",
+  "badgeAlreadyImported": "Already Imported",
+  "badgeBlocked": "Blocked for safety",
+  "badgePlainText": "Plain Text",
+  "badgeSelected": "Selected",
+  "badgeSelect": "Select",
+  "badgeAccountsCount": "{count} Accounts",
+  "@badgeAccountsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "fieldDestination": "Destination address",
+  "fieldInvoice": "Invoice",
+  "fieldArkAddress": "Ark address",
+  "fieldSilentAddress": "BIP352 address",
+  "fieldTxid": "64-character hash",
+  "fieldPayload": "Payload preview",
+  "fieldEndpoint": "Server endpoint",
+  "fieldPublicKey": "Public key",
+  "fieldScannedContent": "Scanned content",
+  "metaLabel": "Label",
+  "metaMessage": "Message",
+  "metaDescription": "Description",
+  "metaHost": "Host",
+  "metaPort": "Port",
+  "metaSize": "Size",
+  "metaSizeBytes": "{bytes} bytes",
+  "@metaSizeBytes": {
+    "placeholders": {
+      "bytes": {
+        "type": "int"
+      }
+    }
+  },
+  "metaProtocol": "Protocol",
+  "metaProtocolArk": "Bech32m VTXO delivery",
+  "metaAccount": "Account",
+  "metaArkEnabled": "Ark enabled",
+  "noticeArkDisabledTitle": "Ark is not enabled",
+  "noticeArkDisabledBody": "Enable Ark in Settings to send to Ark addresses. You can still copy this address.",
+  "noticeSilentUnavailableTitle": "Silent Payments not set up",
+  "noticeSilentUnavailableBody": "Set up Silent Payments in Settings to pay this address. You can still copy it.",
+  "noticeOwnWalletTitle": "Matches an existing wallet",
+  "noticeOwnWalletBody": "This public key belongs to your \"{walletName}\" wallet.",
+  "@noticeOwnWalletBody": {
+    "placeholders": {
+      "walletName": {
+        "type": "String"
+      }
+    }
+  },
+  "noticeWrongNetworkTitle": "This belongs to {scannedNetwork}",
+  "@noticeWrongNetworkTitle": {
+    "placeholders": {
+      "scannedNetwork": {
+        "type": "String"
+      }
+    }
+  },
+  "noticeWrongNetworkBody": "Your wallet is currently set to {activeNetwork}. Switch networks in Settings before using this.",
+  "@noticeWrongNetworkBody": {
+    "placeholders": {
+      "activeNetwork": {
+        "type": "String"
+      }
+    }
+  },
+  "noticeSecretMnemonicTitle": "Recovery phrase detected",
+  "noticeSecretPrivateKeyTitle": "Private key detected",
+  "noticeSecretBody": "Scan Anything never displays, copies, stores, or imports recovery phrases or private keys. To restore a wallet, use Wallet Import from Settings.",
+  "noticeUnknownTitle": "No wallet action available",
+  "noticeUnknownBody": "This QR code or text is not a recognized Bitcoin, Liquid, Lightning, Ark, key, or Electrum format.",
+  "explorerOpenFailed": "Could not open explorer link",
+  "defaultWalletName": "Wallet",
+  "oopsSomethingWentWrong": "Something went wrong. Please try again."
+}

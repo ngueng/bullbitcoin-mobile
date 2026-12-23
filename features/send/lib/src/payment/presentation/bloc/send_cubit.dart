@@ -111,6 +111,7 @@ class SendCubit extends Cubit<SendState>
     this._readAmountQuotes,
     WatchWalletRevisionsUsecase? watchWalletRevisionsUsecase,
     this._walletKey,
+    this._initialPaymentRequest,
     this.mode = const SendModeBitcoin(),
     Set<Outpoint> initialSweepOutpoints = const {},
     Set<Outpoint> initialSelectedOutpoints = const {},
@@ -193,6 +194,7 @@ class SendCubit extends Cubit<SendState>
       _loadSendLabelSuggestions.execute();
 
   final WalletKey? _walletKey;
+  final String? _initialPaymentRequest;
   SendSource? _wallet;
   final PrepareInternalRecipientUsecase? _prepareInternalRecipientUsecase;
   final ReadSendPaymentAnimationsUsecase? _readPaymentAnimationsUsecase;
@@ -523,6 +525,12 @@ class SendCubit extends Cubit<SendState>
             await _loadCurrencyData();
             await getExchangeRate();
             await loadFees();
+            final initialRequest = _initialPaymentRequest;
+            if (!isClosed &&
+                initialRequest != null &&
+                initialRequest.trim().isNotEmpty) {
+              await onScannedPaymentRequest(initialRequest);
+            }
           case Err(failure: final failure):
             emit(state.copyWith(failure: failure));
         }
@@ -568,6 +576,12 @@ class SendCubit extends Cubit<SendState>
       await _loadCurrencyData();
       await getExchangeRate();
       await loadFees();
+      final initialRequest = _initialPaymentRequest;
+      if (!isClosed &&
+          initialRequest != null &&
+          initialRequest.trim().isNotEmpty) {
+        await onScannedPaymentRequest(initialRequest);
+      }
     } catch (e) {
       log.warning('Failed to load wallet rates and fees', error: e.runtimeType);
       emit(

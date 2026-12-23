@@ -29,6 +29,7 @@ void main() {
       Shortcut.toggleAmounts,
       Shortcut.support,
       Shortcut.priceHistory,
+      Shortcut.scan,
       Shortcut.transfer,
       Shortcut.history,
     ]);

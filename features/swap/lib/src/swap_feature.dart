@@ -87,6 +87,7 @@ abstract interface class SwapFeature implements SwapActivity {
   List<GoRoute> get recoveryRoutes;
   bool get isWatchingOrders;
   bool get isWatchingAutoswap;
+  Future<bool> canTransferTo(Network network);
   Future<Result<OrderSwapRecord, ReceiveFailure>> createReceiveOrder({
     required ReceiveWallet wallet,
     required int amountSat,
@@ -180,40 +181,53 @@ abstract interface class SwapFeature implements SwapActivity {
 
     final routes = [
       SwapRouter.route(
-        createTransfer: () => TransferBloc(
-          getSwapAmountQuotesUsecase: GetSwapAmountQuotesUsecase(
-            settings: preferences,
-            read: Pricer.getIndexPrices,
-          ),
-          loadPreferencesUsecase: LoadTransferPreferencesUsecase(preferences),
-          getWalletsUsecase: wallets,
-          loadNetworkFeesUsecase: LoadTransferNetworkFeesUsecase(fees: fees),
-          synchronizeWallet: synchronize,
-          verifyChainSwapAmountSendUsecase: VerifyTransferLockupUsecase(sync),
-          spend: spend,
-          consolidation: Consolidation.open(spend),
-          orders: orders,
-          checkSwapSpendAdmissionUsecase: CheckSwapSpendAdmissionUsecase(sync),
-          detectBitcoinStringUsecase: DetectBitcoinStringUsecase(),
-          getReceiveAddressUsecase: addresses,
-          getCoinsUsecase: ReadSwapCoinsUsecase(sync),
-          getSwapExchangeRateUsecase: GetSwapExchangeRateUsecase(
-            getSettingsUsecase: preferences,
-            getIndexPrice: Pricer.getIndexPrice,
-          ),
-          getSwapRouteUsecase: GetSwapRouteUsecase(swaps),
-          getSwapLimitsAndFeesUsecase: limits,
-          createBitcoinToLiquidSwapUsecase: bitcoinToLiquid,
-          createLiquidToBitcoinSwapUsecase: liquidToBitcoin,
-          recordSwapLockupUsecase: recordLockup,
-          recordPendingSwapLockupUsecase: recordPending,
-          dropPendingSwapLockupUsecase: dropPending,
-          watchSwapUsecase: WatchSwapUsecase(swaps.store),
-          watchSettlement: WatchTransferSettlementUsecase(transactions),
-          readPaymentAnimationsUsecase: ReadTransferPaymentAnimationsUsecase(
-            preferences,
-          ),
-        ),
+        createTransfer:
+            ({
+              String? initialExternalAddress,
+              Network? initialDestinationNetwork,
+            }) => TransferBloc(
+              initialExternalAddress: initialExternalAddress,
+              initialDestinationNetwork: initialDestinationNetwork,
+              getSwapAmountQuotesUsecase: GetSwapAmountQuotesUsecase(
+                settings: preferences,
+                read: Pricer.getIndexPrices,
+              ),
+              loadPreferencesUsecase: LoadTransferPreferencesUsecase(
+                preferences,
+              ),
+              getWalletsUsecase: wallets,
+              loadNetworkFeesUsecase: LoadTransferNetworkFeesUsecase(
+                fees: fees,
+              ),
+              synchronizeWallet: synchronize,
+              verifyChainSwapAmountSendUsecase: VerifyTransferLockupUsecase(
+                sync,
+              ),
+              spend: spend,
+              consolidation: Consolidation.open(spend),
+              orders: orders,
+              checkSwapSpendAdmissionUsecase: CheckSwapSpendAdmissionUsecase(
+                sync,
+              ),
+              detectBitcoinStringUsecase: DetectBitcoinStringUsecase(),
+              getReceiveAddressUsecase: addresses,
+              getCoinsUsecase: ReadSwapCoinsUsecase(sync),
+              getSwapExchangeRateUsecase: GetSwapExchangeRateUsecase(
+                getSettingsUsecase: preferences,
+                getIndexPrice: Pricer.getIndexPrice,
+              ),
+              getSwapRouteUsecase: GetSwapRouteUsecase(swaps),
+              getSwapLimitsAndFeesUsecase: limits,
+              createBitcoinToLiquidSwapUsecase: bitcoinToLiquid,
+              createLiquidToBitcoinSwapUsecase: liquidToBitcoin,
+              recordSwapLockupUsecase: recordLockup,
+              recordPendingSwapLockupUsecase: recordPending,
+              dropPendingSwapLockupUsecase: dropPending,
+              watchSwapUsecase: WatchSwapUsecase(swaps.store),
+              watchSettlement: WatchTransferSettlementUsecase(transactions),
+              readPaymentAnimationsUsecase:
+                  ReadTransferPaymentAnimationsUsecase(preferences),
+            ),
         createArk: () => InternalArkTransferCubit(
           loadArk,
           ReviewInternalArkTransferUsecase(loadArk, receive),
@@ -279,6 +293,8 @@ abstract interface class SwapFeature implements SwapActivity {
             .cast<WalletKey>(),
         autoswap,
       ),
+      wallets,
+      preferences,
     );
   }
 }
@@ -322,6 +338,8 @@ final class _SwapFeature implements SwapFeature {
   final RetryOngoingSwapsUsecase _retry;
   final CreateReceiveOrderSwapUsecase _createReceiveOrder;
   final SwapWatchers _watchers;
+  final LoadSwapWalletsUsecase _wallets;
+  final Preferences _preferences;
 
   _SwapFeature(
     this.routes,
@@ -332,12 +350,33 @@ final class _SwapFeature implements SwapFeature {
     this._createReceiveOrder,
     OrderSwapWatcher ordersWatcher,
     AutoswapWatcher autoswapWatcher,
+    this._wallets,
+    this._preferences,
   ) : _watchers = SwapWatchers(ordersWatcher, autoswapWatcher);
 
   @override
   bool get isWatchingOrders => _watchers.isWatchingOrders;
   @override
   bool get isWatchingAutoswap => _watchers.isWatchingAutoswap;
+
+  @override
+  Future<bool> canTransferTo(Network network) async {
+    final activeEnv = (await _preferences.fetch()).fold(
+      (s) => s.activeNetwork,
+      (_) => null,
+    );
+    if (activeEnv == null || network.env != activeEnv) return false;
+    final loaded = await _wallets.execute(activeEnv);
+    return switch (loaded) {
+      Ok(:final value) => switch (network) {
+        BitcoinNetwork() => value.any(
+          (w) => w.isLiquid && (w.isDefault || w.signsLocally),
+        ),
+        LiquidNetwork() => value.any((w) => !w.isLiquid && w.signsLocally),
+      },
+      Err() => false,
+    };
+  }
 
   @override
   Future<Result<OrderSwapRecord, ReceiveFailure>> createReceiveOrder({
@@ -380,6 +419,15 @@ abstract final class SwapNavigation {
 
   static Future<void> open(BuildContext context) =>
       context.pushNamed<void>(TransferRoute.swap.name);
+
+  static Future<void> openExternalTransfer(
+    BuildContext context, {
+    required String address,
+    required Network network,
+  }) => context.pushNamed<void>(
+    TransferRoute.swap.name,
+    extra: (externalAddress: address, destinationNetwork: network),
+  );
 
   static Future<void> openAutoSwapEditor(BuildContext context) =>
       context.pushNamed<void>(_autoswapRoute);

@@ -20,6 +20,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mnemonic_entry/mnemonic_entry.dart';
 import 'package:onboarding/onboarding.dart';
 import 'package:scanning/scanning.dart';
+import 'package:scan_anything/scan_anything.dart'
+    show ScanAnythingLocalizations;
 import 'package:settings/settings.dart' show SettingsLocalizations;
 
 export 'package:bb_mobile/generated/l10n/localization.dart'
@@ -44,6 +46,7 @@ const appLocalizationsDelegates = <LocalizationsDelegate<dynamic>>[
   SilentLocalizations.delegate,
   LabelEditorLocalizations.delegate,
   ScanningLocalizations.delegate,
+  ScanAnythingLocalizations.delegate,
   MnemonicEntryLocalizations.delegate,
   OnboardingLocalizations.delegate,
   SettingsLocalizations.delegate,
