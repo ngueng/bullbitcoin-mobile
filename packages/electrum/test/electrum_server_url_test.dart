@@ -58,4 +58,55 @@ void main() {
       expect(padded.authority, 'abc.onion:50002');
     });
   });
+
+  group('tryParseScanned', () {
+    test('parses explicit ssl://, tcp://, :s, and :t server addresses', () {
+      expect(
+        ElectrumServerUrl.tryParseScanned('ssl://fulcrum.example.com:50002'),
+        (
+          cleanUrl: 'fulcrum.example.com:50002',
+          host: 'fulcrum.example.com',
+          port: 50002,
+          enableSsl: true,
+        ),
+      );
+      expect(ElectrumServerUrl.tryParseScanned('tcp://abc123.onion:50001'), (
+        cleanUrl: 'abc123.onion:50001',
+        host: 'abc123.onion',
+        port: 50001,
+        enableSsl: false,
+      ));
+      expect(
+        ElectrumServerUrl.tryParseScanned('electrum.example.com:50002:s'),
+        (
+          cleanUrl: 'electrum.example.com:50002',
+          host: 'electrum.example.com',
+          port: 50002,
+          enableSsl: true,
+        ),
+      );
+      expect(
+        ElectrumServerUrl.tryParseScanned('electrum.example.com:50001:t'),
+        (
+          cleanUrl: 'electrum.example.com:50001',
+          host: 'electrum.example.com',
+          port: 50001,
+          enableSsl: false,
+        ),
+      );
+    });
+
+    test('rejects bare host:port, invalid ports, and unrelated strings', () {
+      expect(ElectrumServerUrl.tryParseScanned('example.com:50002'), isNull);
+      expect(
+        ElectrumServerUrl.tryParseScanned('ssl://example.com:99999'),
+        isNull,
+      );
+      expect(
+        ElectrumServerUrl.tryParseScanned('https://example.com:443'),
+        isNull,
+      );
+      expect(ElectrumServerUrl.tryParseScanned('foo:123:s'), isNull);
+    });
+  });
 }

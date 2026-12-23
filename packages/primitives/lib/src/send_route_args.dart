@@ -6,12 +6,16 @@ final class SendRouteArgs<Wallet extends Object> {
   final bool isSpMode;
   final Set<Outpoint> selectedOutpoints;
   final bool isSweep;
+  final String? initialPaymentRequest;
 
-  const SendRouteArgs({this.wallet, this.isSpMode = false})
-    : selectedOutpoints = const {},
-      isSweep = false;
+  const SendRouteArgs({
+    this.wallet,
+    this.isSpMode = false,
+    this.initialPaymentRequest,
+  }) : selectedOutpoints = const {},
+       isSweep = false;
 
-  const SendRouteArgs.sp()
+  const SendRouteArgs.sp({this.initialPaymentRequest})
     : wallet = null,
       isSpMode = true,
       selectedOutpoints = const {},
@@ -22,7 +26,8 @@ final class SendRouteArgs<Wallet extends Object> {
     required Set<Outpoint> outpoints,
   }) : isSpMode = false,
        selectedOutpoints = Set.unmodifiable(outpoints),
-       isSweep = false {
+       isSweep = false,
+       initialPaymentRequest = null {
     _validate();
   }
 
@@ -31,7 +36,8 @@ final class SendRouteArgs<Wallet extends Object> {
     required Set<Outpoint> outpoints,
   }) : isSpMode = false,
        selectedOutpoints = Set.unmodifiable(outpoints),
-       isSweep = true {
+       isSweep = true,
+       initialPaymentRequest = null {
     _validate();
   }
 

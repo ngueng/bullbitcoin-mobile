@@ -28,4 +28,13 @@ abstract interface class WalletInventory {
   Future<Result<WalletSelection, SecretFailure>> walletsForNetwork(
     Network network,
   );
+
+  /// Finds a visible wallet that owns [publicKey] (an extended public key or
+  /// public descriptor) without exposing any descriptors. Returns `Ok(null)`
+  /// when no wallet in the active view matches.
+  @useResult
+  Future<Result<WalletRegistration?, SecretFailure>> findWalletByPublicKey(
+    String publicKey, {
+    BitcoinNetwork? network,
+  });
 }

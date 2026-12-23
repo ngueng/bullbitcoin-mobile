@@ -119,6 +119,12 @@ final class _Inventory implements WalletInventory {
       ),
     );
   }
+
+  @override
+  Future<Result<WalletRegistration?, SecretFailure>> findWalletByPublicKey(
+    String publicKey, {
+    BitcoinNetwork? network,
+  }) async => const Ok(null);
 }
 
 void main() {

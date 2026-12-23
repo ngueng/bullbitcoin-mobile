@@ -93,6 +93,42 @@ final class InventoryRepository {
     };
   }
 
+  static final _extendedPubkey = RegExp(
+    r'(?:xpub|ypub|zpub|tpub|upub|vpub)[1-9A-HJ-NP-Za-km-z]{80,}',
+  );
+
+  /// Finds the visible wallet whose public descriptors hold [publicKey]
+  /// (either a matching canonical descriptor or the same extended public key)
+  /// without exposing descriptors.
+  Future<Result<WalletRegistration?, SecretFailure>> findByPublicKey(
+    String view,
+    String publicKey, {
+    BitcoinNetwork? network,
+  }) => boundary(() async {
+    final trimmed = publicKey.trim();
+    if (trimmed.isEmpty) return null;
+    final needleCanonical = canonicalPublicDescriptor(trimmed);
+    final needleXpub = _extendedPubkey.firstMatch(trimmed)?.group(0);
+    final networkCode = network == null ? null : storedWalletNetwork(network);
+    final rows = await _listRows(view, networkCode: networkCode);
+    for (final row in rows) {
+      final registration = decodeWalletRegistration(row.data);
+      if (registration == null) continue;
+      final external = row.read<String?>('external_descriptor') ?? '';
+      final internal = row.read<String?>('internal_descriptor') ?? '';
+      final matchesDescriptor =
+          (external.isNotEmpty &&
+              canonicalPublicDescriptor(external) == needleCanonical) ||
+          (internal.isNotEmpty &&
+              canonicalPublicDescriptor(internal) == needleCanonical);
+      final matchesXpub =
+          needleXpub != null &&
+          (external.contains(needleXpub) || internal.contains(needleXpub));
+      if (matchesDescriptor || matchesXpub) return registration;
+    }
+    return null;
+  }, orElse: FetchSecretFailure.new);
+
   /// Attaches a label and a birthday to the matching public wallet without
   /// replacing anything the user already has. Signer, device and default
   /// flag are never touched.

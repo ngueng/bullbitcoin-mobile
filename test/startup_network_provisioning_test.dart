@@ -39,6 +39,12 @@ class _Inventory implements WalletInventory {
       wallets.where((wallet) => wallet.network == network).toList(),
     ),
   );
+
+  @override
+  Future<Result<WalletRegistration?, SecretFailure>> findWalletByPublicKey(
+    String publicKey, {
+    BitcoinNetwork? network,
+  }) async => const Ok(null);
 }
 
 class _Accounts implements WalletProvisioning {

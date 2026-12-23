@@ -501,6 +501,15 @@ final class SecretsInventory implements WalletInventory {
     Network network,
   ) => _inSession((_, view) => _wallets.listForNetwork(view, network));
 
+  @override
+  @useResult
+  Future<Result<WalletRegistration?, SecretFailure>> findWalletByPublicKey(
+    String publicKey, {
+    BitcoinNetwork? network,
+  }) => _inSession(
+    (_, view) => _wallets.findByPublicKey(view, publicKey, network: network),
+  );
+
   /// Reserve the ID before preparing properties owned by other stores. The
   /// callback must not call back into this inventory. If it fails, the wallet
   /// and its membership are not published; a retry prepares its properties.
