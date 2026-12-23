@@ -14,6 +14,7 @@ extension ShortcutPresentation on Shortcut {
         Shortcut.support => l10n.support,
         Shortcut.priceHistory => l10n.priceHistory,
         Shortcut.exchange => l10n.quickActionTrade,
+        Shortcut.scan => l10n.scan,
         Shortcut.buy => l10n.buy,
         Shortcut.sell => l10n.sell,
       };
@@ -34,6 +35,7 @@ extension ShortcutPresentation on Shortcut {
     Shortcut.sell => l10n.sellCaption,
     Shortcut.transfer => l10n.transferCaption,
     Shortcut.exchange => l10n.exchangeCaption,
+    Shortcut.scan => l10n.scanCaption,
     Shortcut.map ||
     Shortcut.history ||
     Shortcut.support ||
@@ -51,6 +53,7 @@ extension ShortcutPresentation on Shortcut {
     Shortcut.support => BullIcons.supportAgent,
     Shortcut.priceHistory => BullIcons.showChart,
     Shortcut.exchange => BullIcons.candlestickChart,
+    Shortcut.scan => BullIcons.qrCodeScanner,
     Shortcut.buy => BullIcons.addCircleOutline,
     Shortcut.sell => BullIcons.sell,
   };

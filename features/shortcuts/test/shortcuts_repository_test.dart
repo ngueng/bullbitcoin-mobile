@@ -34,7 +34,7 @@ void main() {
       loaded?.actions,
       ShortcutsSurface.wallet.actions.toList().reversed.toList(),
     );
-    expect(loaded?.actions, hasLength(8));
+    expect(loaded?.actions, hasLength(ShortcutsSurface.wallet.actions.length));
     expect(await repository.reset(), isA<Ok<void, ShortcutsFailure>>());
     expect(storage.value, isNull);
   });

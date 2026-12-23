@@ -8,6 +8,7 @@ enum Shortcut {
   support('support'),
   priceHistory('priceHistory'),
   toggleAmounts('toggleAmounts'),
+  scan('scan'),
   buy('buy'),
   sell('sell');
 
@@ -55,6 +56,7 @@ final class ShortcutsLayout {
     Shortcut.support,
     Shortcut.priceHistory,
     Shortcut.map,
+    Shortcut.scan,
     Shortcut.transfer,
     Shortcut.history,
   ];
@@ -103,6 +105,7 @@ enum ShortcutsSurface {
       Shortcut.support,
       Shortcut.priceHistory,
       Shortcut.toggleAmounts,
+      Shortcut.scan,
     },
     defaults: ShortcutsLayout.defaults,
     moreOrder: ShortcutsLayout.moreOrder,
