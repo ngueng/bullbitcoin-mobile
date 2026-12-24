@@ -1,5 +1,6 @@
 import 'package:bull_exchange/src/btc_network_l10n.dart';
-import 'package:bull_exchange/src/dca/presentation/dca_flow.dart';
+import 'package:bull_exchange/src/dca/domain/dca_event.dart';
+import 'package:bull_exchange/src/dca/domain/dca_state.dart';
 import 'package:bull_exchange/src/exchange_l10n.dart';
 import 'package:bull_exchange/src/widgets/exchange_amount_field.dart';
 import 'package:bull_exchange/src/widgets/exchange_full_value_row.dart';

@@ -1,12 +1,15 @@
 import 'package:bull_exchange/bull_exchange.dart' show ExchangeLocalizations;
-import 'package:bull_exchange/src/pay/presentation/pay_flow.dart';
-import 'package:bull_exchange/src/pay/pay_flow_shell.dart';
+import 'package:bull_exchange/src/pay/domain/pay_event.dart';
+import 'package:bull_exchange/src/pay/domain/pay_state.dart';
 import 'package:bull_exchange/src/pay/pay_amount_view.dart';
+import 'package:bull_exchange/src/pay/pay_flow_shell.dart';
 import 'package:bull_exchange/src/pay/widgets/sinpe_receipt_card.dart';
 import 'package:bull_exchange/src/payin/exchange_payin_ui.dart';
 import 'package:bull_exchange/src/payin/views/payin_source_view.dart';
 import 'package:bull_exchange/src/payin/views/payin_view.dart';
 import 'package:bull_exchange/src/payin/views/quote_review_view.dart';
+import 'package:bull_exchange/src/recipients/domain/recipients_event.dart';
+import 'package:bull_exchange/src/recipients/domain/recipients_state.dart';
 import 'package:bull_exchange/src/recipients/presentation/recipients_bloc.dart';
 import 'package:bull_exchange/src/recipients/public/recipient_filter_criteria.dart';
 import 'package:bull_exchange/src/recipients/public/recipient_pick_view.dart';
@@ -25,12 +28,10 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:primitives/primitives.dart' show BitcoinNetwork, FormatAmount;
-
-import '../support/button_finder.dart';
-
+import 'package:primitives/primitives.dart';
 import 'package:sync/sync.dart' show WalletKey;
 
+import '../support/button_finder.dart';
 import 'pay_fixtures.dart';
 
 class _MockRecipientsBloc extends MockBloc<RecipientsEvent, RecipientsState>
@@ -156,6 +157,7 @@ void main() {
       ),
       findsOneWidget,
     );
+    expect(find.text(loc.sellWhichWalletQuestion), findsNothing);
   });
 
   testWidgets('the recipient comes first', (tester) async {
@@ -302,13 +304,13 @@ void main() {
       PayOrderChanged(
         OrderCreateAnswered(
           1,
-          GateAdmitted(
-            WriteRefused(
-              ExchangeRefusal(
-                orderLimit: const ExchangeOrderLimit(
+          Err(
+            ExchangeWriteRefusedFailure(
+              OrderLimitRefusal(
+                const ExchangeOrderLimit(
                   ExchangeOrderAmountBound.minimum,
                   20,
-                  'CAD',
+                  FiatLimitCurrency(FiatCurrency.cad),
                 ),
               ),
             ),
@@ -323,4 +325,34 @@ void main() {
       findsOneWidget,
     );
   });
+
+  testWidgets(
+    'a BTC order limit refusal renders the minimum in the fiat currency',
+    (tester) async {
+      final back = applyPay(payOrderingState, [
+        PayOrderChanged(
+          OrderCreateAnswered(
+            1,
+            Err(
+              ExchangeWriteRefusedFailure(
+                OrderLimitRefusal(
+                  const ExchangeOrderLimit(
+                    ExchangeOrderAmountBound.minimum,
+                    0.0004001,
+                    BitcoinLimitCurrency('LBTC'),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ]);
+      final labels = await _pump(tester, back);
+      expect(find.byType(PayAmountView), findsOneWidget);
+      expect(
+        find.text(labels.exchangeOrderBelowMinimum('20.01', 'CAD')),
+        findsOneWidget,
+      );
+    },
+  );
 }

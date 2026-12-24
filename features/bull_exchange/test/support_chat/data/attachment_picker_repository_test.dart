@@ -1,7 +1,8 @@
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:bull_exchange/src/support_chat/domain/exchange_support_chat_failure.dart';
+import 'package:exchange/exchange.dart';
+
 import 'package:bull_exchange/src/support_chat/data/attachment_picker_repository_impl.dart';
 import 'package:bull_logger/bull_logger.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -81,7 +82,7 @@ void main() {
       await log.flush();
       final persisted = (await log.readLogs()).join('\n');
 
-      expect(failure, isA<PickFilesFailure>());
+      expect(failure, isA<ExchangeChatPickImagesFailure>());
       expect(failure.logMessage, isNot(contains('/data/user/0/secret')));
       expect(failure.logMessage, '${thrown.runtimeType}');
       expect(persisted, contains('Failed to pick support chat attachments'));

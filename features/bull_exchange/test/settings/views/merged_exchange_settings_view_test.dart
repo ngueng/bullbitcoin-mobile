@@ -1,7 +1,11 @@
 import 'dart:async';
 
 import 'package:bull_exchange/bull_exchange.dart';
-import 'package:bull_exchange/src/settings/domain/manage_exchange_access_usecase.dart';
+import 'package:bull_exchange/src/settings/domain/usecases/enable_exchange_access_usecase.dart';
+import 'package:bull_exchange/src/settings/domain/usecases/get_exchange_access_usecase.dart';
+import 'package:bull_exchange/src/settings/domain/usecases/resolve_exchange_access_usecase.dart';
+import 'package:bull_exchange/src/settings/domain/usecases/sign_out_of_exchange_usecase.dart';
+import 'package:bull_exchange/src/settings/domain/usecases/watch_exchange_access_usecase.dart';
 import 'package:bull_exchange/src/settings/presentation/exchange_access_settings_bloc.dart';
 import 'package:bull_exchange/testing.dart';
 import 'package:bull_ui/app_theme.dart';
@@ -78,8 +82,11 @@ final class _AccessFixture {
         supportedLocales: ExchangeLocalizations.supportedLocales,
         home: BlocProvider(
           create: (_) => ExchangeAccessSettingsBloc(
-            WatchExchangeAccessUsecase(actions),
-            ManageExchangeAccessUsecase(actions),
+            getAccess: GetExchangeAccessUsecase(actions),
+            watchAccess: WatchExchangeAccessUsecase(actions),
+            enableAccess: EnableExchangeAccessUsecase(actions),
+            signOut: SignOutOfExchangeUsecase(actions),
+            resolveAccess: ResolveExchangeAccessUsecase(actions),
           ),
           child: ExchangeSettingsView(
             websiteOnly: websiteOnly,

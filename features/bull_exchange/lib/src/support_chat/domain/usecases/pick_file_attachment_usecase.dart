@@ -5,7 +5,6 @@ import 'package:meta/meta.dart';
 import 'package:primitives/primitives.dart';
 
 import '../attachment_filename_sanitizer.dart';
-import '../exchange_support_chat_failure.dart';
 
 /// Lets the user pick one document from the device and turns it into a chat
 /// attachment. An empty list means the picker was dismissed.
@@ -22,7 +21,7 @@ class PickFileAttachmentUsecase {
   }) : _now = now ?? DateTime.now;
 
   @useResult
-  Future<Result<List<SupportChatMessageAttachment>, ExchangeSupportChatFailure>>
+  Future<Result<List<SupportChatMessageAttachment>, ExchangeFailure>>
   execute() async {
     final PickedDocument? document;
     switch (await _fileSystem.pick()) {
@@ -31,7 +30,7 @@ class PickFileAttachmentUsecase {
           'Support chat file picker failed',
           error: failure.logMessage,
         );
-        return Err(PickFilesFailure(failure.logMessage));
+        return Err(ExchangeChatPickImagesFailure(failure.logMessage));
       case Ok(:final value):
         document = value;
     }
@@ -42,15 +41,15 @@ class PickFileAttachmentUsecase {
     try {
       switch (await _fileSystem.read(document, maxBytes: maxFileSizeBytes)) {
         case Err(failure: FileSystemTooLargeFailure()):
-          return const Err(AttachmentTooLargeFailure());
+          return const Err(ExchangeChatAttachmentTooLargeFailure());
         case Err(:final failure):
           log.warning(
             'Support chat file could not be read',
             error: failure.logMessage,
           );
-          return Err(PickFilesFailure(failure.logMessage));
+          return Err(ExchangeChatPickImagesFailure(failure.logMessage));
         case Ok(:final value) when value.isEmpty:
-          return const Err(PickFilesFailure('empty file'));
+          return const Err(ExchangeChatPickImagesFailure('empty file'));
         case Ok(:final value):
           final now = _now();
           final id = 'temp_file_${now.millisecondsSinceEpoch}';

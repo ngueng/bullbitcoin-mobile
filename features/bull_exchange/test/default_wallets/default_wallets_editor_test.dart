@@ -37,7 +37,7 @@ void main() {
       saveDefaultWallet:
           ({required walletType, required address, existingRecipientId}) async {
             calls.add('save ${walletType.name} $address');
-            return WriteDone(
+            return Ok(
               DefaultWallet(
                 recipientId: 'r-new',
                 walletType: walletType,
@@ -52,7 +52,7 @@ void main() {
             required address,
           }) async {
             calls.add('delete ${walletType.name}');
-            return const WriteDone(null);
+            return const Ok(null);
           },
     );
     await tester.pumpWidget(

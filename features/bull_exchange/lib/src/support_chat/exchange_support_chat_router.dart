@@ -1,8 +1,11 @@
 import 'package:exchange/exchange.dart';
+import 'package:file_system/file_system.dart';
 import 'package:flutter/widgets.dart';
 import 'package:go_router/go_router.dart';
 import 'package:primitives/primitives.dart';
 
+import 'domain/usecases/pick_file_attachment_usecase.dart';
+import 'domain/usecases/pick_image_attachments_usecase.dart';
 import 'exchange_support_chat_navigation.dart';
 import 'views/exchange_support_chat_view.dart';
 import 'views/exchange_support_login_view.dart';
@@ -10,6 +13,8 @@ import 'views/exchange_support_login_view.dart';
 class ExchangeSupportChatRouter {
   static GoRoute route({
     required Exchange Function() exchange,
+    required PickImageAttachmentsUsecase pickImages,
+    PickFileAttachmentUsecase? pickFile,
     required bool Function(BuildContext) isLoggedIn,
     required Future<Result<void, ExchangeFailure>> Function(BuildContext)
     enableLogin,
@@ -34,6 +39,12 @@ class ExchangeSupportChatRouter {
         child: isLoggedIn(context)
             ? ExchangeSupportChatView(
                 exchange: exchange(),
+                pickImages: pickImages,
+                pickFile:
+                    pickFile ??
+                    PickFileAttachmentUsecase(
+                      fileSystem: const FileSystem.open(),
+                    ),
                 onBack: back,
                 onMessagesRead: () => onMessagesRead(context),
                 initialMessage: draft?.initialMessage,

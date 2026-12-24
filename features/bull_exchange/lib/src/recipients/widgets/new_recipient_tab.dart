@@ -3,6 +3,8 @@ import 'package:bull_exchange/src/exchange_l10n.dart';
 import 'dart:async';
 
 import 'package:exchange/exchange.dart';
+import 'package:bull_exchange/src/recipients/domain/recipients_event.dart';
+import 'package:bull_exchange/src/recipients/domain/recipients_state.dart';
 import 'package:bull_exchange/src/recipients/widgets/jurisdiction_dropdown.dart';
 import 'package:bull_exchange/src/recipients/widgets/new_recipient_forms/bank_account_cop_form.dart';
 import 'package:bull_exchange/src/recipients/widgets/new_recipient_forms/bank_transfer_cad_form.dart';

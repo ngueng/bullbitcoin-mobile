@@ -3,21 +3,36 @@ library;
 
 import 'package:exchange/exchange.dart';
 
-import 'src/autobuy/presentation/autobuy_bloc.dart';
-import 'src/autobuy/presentation/autobuy_flow.dart';
-import 'src/default_wallets/domain/validate_default_wallet_destination_usecase.dart';
+import 'src/account/domain/usecases/get_user_summary_usecase.dart';
+import 'src/autobuy/domain/autobuy_state.dart';
+import 'src/autobuy/domain/usecases/load_autobuy_context_usecase.dart';
+import 'src/default_wallets/domain/usecases/get_default_wallets_usecase.dart';
+import 'src/default_wallets/domain/usecases/save_default_wallet_usecase.dart';
+import 'src/default_wallets/domain/usecases/unset_default_wallet_usecase.dart';
+import 'src/default_wallets/domain/usecases/validate_default_wallet_destination_usecase.dart';
+import 'src/default_wallets/domain/usecases/verify_default_wallets_usecase.dart';
 import 'src/default_wallets/presentation/default_wallets_bloc.dart';
-import 'src/default_wallets/presentation/default_wallets_machine.dart';
+import 'src/default_wallets/domain/default_wallets_event.dart';
+import 'src/default_wallets/domain/default_wallets_effect.dart';
+
+import 'package:primitives/primitives.dart';
 
 export 'src/default_wallets/presentation/default_wallets_bloc.dart'
     show DefaultWalletsBloc;
-export 'src/default_wallets/presentation/default_wallets_machine.dart';
-export 'src/pay/presentation/pay_flow.dart';
+export 'src/default_wallets/domain/default_wallets_state.dart';
+export 'src/default_wallets/domain/default_wallets_event.dart';
+export 'src/default_wallets/domain/default_wallets_effect.dart';
+export 'src/pay/domain/pay_state.dart';
+export 'src/pay/domain/pay_event.dart';
+export 'src/pay/domain/pay_effect.dart';
 export 'src/pay/presentation/pay_flow_bloc.dart';
 export 'src/pay/pay_flow_shell.dart' show payPagesFor;
 export 'src/payin/exchange_payin_ui.dart' show ExchangePayinUi;
-export 'src/payin/views/payin_source_view.dart' show PayinSourceView;
-export 'src/sell/presentation/sell_flow.dart';
+export 'src/payin/views/payin_source_view.dart'
+    show PayinFlowKind, PayinSourceView;
+export 'src/sell/domain/sell_state.dart';
+export 'src/sell/domain/sell_event.dart';
+export 'src/sell/domain/sell_effect.dart';
 export 'src/sell/presentation/sell_flow_bloc.dart';
 export 'src/sell/sell_flow_shell.dart' show sellPagesFor;
 export 'src/views/exchange_landing_view.dart' show ExchangeLandingView;
@@ -30,7 +45,6 @@ export 'src/settings/widgets/exchange_account_sheets.dart'
     show ExchangeAccountSheets;
 export 'src/session/exchange_bloc.dart' show ExchangeBloc;
 export 'src/session/exchange_event.dart';
-export 'src/session/exchange_machine.dart' show transitionExchange;
 export 'src/session/exchange_state.dart';
 export 'src/settings/views/exchange_settings_view.dart'
     show ExchangeSettingsView;
@@ -43,14 +57,17 @@ export 'src/limit_orders/domain/entities/limit_order_amount_limits.dart';
 export 'src/exchange_route_guard.dart';
 export 'src/support_chat/presentation/support_unread_bloc.dart'
     show SupportUnreadBloc;
-export 'src/support_chat/presentation/support_unread_machine.dart'
-    show SupportUnreadEvent, SupportUnreadState, UnreadSignedOut;
+export 'src/support_chat/domain/support_unread_state.dart'
+    show SupportUnreadState, UnreadSignedOut;
+export 'src/support_chat/domain/support_unread_event.dart'
+    show SupportUnreadEvent;
 
 /// The AutoBuy flow's account load for [session].
-Future<ExchangeRead<AutoBuyContext>> autoBuyContextForTesting(
+Future<Result<AutoBuyContext, ExchangeReadFailure>> autoBuyContextForTesting(
   Exchange exchange,
   ExchangeSession session,
-) => autoBuyCallsOf(exchange, session).loadContext();
+) =>
+    LoadAutoBuyContextUsecase(GetUserSummaryUsecase(exchange)).execute(session);
 
 Future<DefaultWalletsEvent> defaultWalletsEffectForTesting(
   DefaultWalletsEffect effect, {
@@ -58,6 +75,9 @@ Future<DefaultWalletsEvent> defaultWalletsEffectForTesting(
   required Future<String?> Function(BtcNetwork, String) validate,
 }) => runDefaultWalletsEffect(
   effect,
-  exchange: exchange,
-  validateDestination: ValidateDefaultWalletDestinationUsecase(validate),
+  getWallets: GetDefaultWalletsUsecase(exchange),
+  validateAddress: ValidateDefaultWalletDestinationUsecase(validate),
+  saveWallet: SaveDefaultWalletUsecase(exchange),
+  unsetWallet: UnsetDefaultWalletUsecase(exchange),
+  verifyWallets: VerifyDefaultWalletsUsecase(exchange),
 );

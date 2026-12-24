@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:bull_exchange/src/payin/payin_spend_calls.dart';
+import 'package:exchange/exchange.dart'
+    show ExchangeWalletCoinsUnavailableFailure;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:primitives/primitives.dart';
@@ -100,15 +102,24 @@ void main() {
         final available = await candidates(model.id);
         expect(wallet.snapshot, same(publication));
         expect(release.isCompleted, isFalse);
-        expect(available?.map((value) => value.outpoint), [coin.outpoint]);
+        expect(
+          (available as Ok<List<Coin>, ExchangeWalletCoinsUnavailableFailure>)
+              .value
+              .map((value) => value.outpoint),
+          [coin.outpoint],
+        );
         expect(loads, 0);
       } finally {
         release.complete();
         _value(await writer);
       }
-      expect((await candidates(model.id))?.map((value) => value.outpoint), [
-        coin.outpoint,
-      ]);
+      expect(
+        ((await candidates(model.id))
+                as Ok<List<Coin>, ExchangeWalletCoinsUnavailableFailure>)
+            .value
+            .map((value) => value.outpoint),
+        [coin.outpoint],
+      );
       expect(loads, 0);
     },
   );
@@ -157,15 +168,26 @@ void main() {
       switch (mode) {
         case 'ready':
           expect(loads, 1);
-          expect(candidates, isEmpty);
+          expect(
+            (candidates
+                    as Ok<List<Coin>, ExchangeWalletCoinsUnavailableFailure>)
+                .value,
+            isEmpty,
+          );
           expect(wallet.snapshot?.coins, isNotNull);
         case 'closed':
           expect(loads, 0);
-          expect(candidates, isNull);
+          expect(
+            candidates,
+            isA<Err<List<Coin>, ExchangeWalletCoinsUnavailableFailure>>(),
+          );
           expect(wallet.snapshot, isNull);
         default:
           expect(loads, 1);
-          expect(candidates, isNull);
+          expect(
+            candidates,
+            isA<Err<List<Coin>, ExchangeWalletCoinsUnavailableFailure>>(),
+          );
           expect(unknown?.snapshot?.coins, isNull);
       }
     });

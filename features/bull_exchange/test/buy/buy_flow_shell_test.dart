@@ -1,5 +1,6 @@
 import 'package:bull_exchange/bull_exchange.dart' show ExchangeLocalizations;
-import 'package:bull_exchange/src/buy/presentation/buy_flow.dart';
+import 'package:bull_exchange/src/buy/domain/buy_event.dart';
+import 'package:bull_exchange/src/buy/domain/buy_state.dart';
 import 'package:bull_exchange/src/buy/buy_flow_shell.dart';
 import 'package:bull_exchange/src/widgets/flow_busy.dart';
 import 'package:bull_ui/bull_ui.dart'

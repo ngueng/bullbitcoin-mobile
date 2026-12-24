@@ -29,7 +29,7 @@ class _Payjoins extends Fake implements PayjoinSessions {
   ) async => const Ok([]);
 }
 
-class _Orders extends Fake implements ExchangeOrders {}
+class _Orders extends Fake implements OrdersRepository {}
 
 class _LabelOrders extends Fake implements LabelExchangeOrdersUsecase {}
 

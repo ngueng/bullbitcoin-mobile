@@ -1,6 +1,6 @@
 import 'package:bull_exchange/src/exchange_l10n.dart';
 import 'package:bull_exchange/src/steps_l10n.dart';
-import 'package:exchange/exchange.dart' show ExchangeRefusal;
+import 'package:exchange/exchange.dart' show OrderLimitRefusal;
 import 'package:exchange/steps.dart';
 import 'package:flutter/widgets.dart';
 import 'package:primitives/primitives.dart' show FormatAmount;
@@ -18,8 +18,8 @@ extension AmountProblemL10n on AmountProblem {
       maxFiat.toString(),
       currency,
     ),
-    AmountRefusedByExchange(:final limit) => ExchangeRefusal(
-      orderLimit: limit,
+    AmountRefusedByExchange(:final limit) => OrderLimitRefusal(
+      limit,
     ).toTranslated(context),
     AmountOverBalance(:final available) =>
       context.loc.exchangeAmountOverBalance(

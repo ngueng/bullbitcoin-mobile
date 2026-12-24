@@ -1,7 +1,7 @@
 import 'dart:typed_data';
 
-import 'package:bull_exchange/src/support_chat/domain/exchange_support_chat_failure.dart';
 import 'package:bull_exchange/src/support_chat/domain/usecases/pick_file_attachment_usecase.dart';
+import 'package:exchange/exchange.dart';
 import 'package:file_system/file_system.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:primitives/primitives.dart';
@@ -101,7 +101,10 @@ void main() {
       ),
     ).execute();
 
-    expect((result as Err).failure, isA<AttachmentTooLargeFailure>());
+    expect(
+      (result as Err).failure,
+      isA<ExchangeChatAttachmentTooLargeFailure>(),
+    );
   });
 
   test('picker, read and empty-file problems are pick failures', () async {
@@ -111,7 +114,7 @@ void main() {
     final empty = await usecase(Ok(_Document(bytes: const []))).execute();
 
     for (final result in [pickFailed, unreadable, empty]) {
-      expect((result as Err).failure, isA<PickFilesFailure>());
+      expect((result as Err).failure, isA<ExchangeChatPickImagesFailure>());
     }
   });
 

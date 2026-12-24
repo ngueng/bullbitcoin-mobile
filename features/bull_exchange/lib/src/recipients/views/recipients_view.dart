@@ -1,6 +1,9 @@
 import 'package:bull_exchange/src/exchange_l10n.dart';
 import 'package:bull_exchange/src/recipients/widgets/new_recipient_tab.dart';
 import 'package:bull_exchange/src/recipients/widgets/recipient_details.dart';
+import 'package:bull_exchange/src/presentation/exchange_failure_l10n.dart';
+import 'package:bull_exchange/src/recipients/domain/recipients_event.dart';
+import 'package:bull_exchange/src/recipients/domain/recipients_state.dart';
 import 'package:bull_exchange/src/recipients/widgets/recipients_list_tab.dart';
 import 'package:bull_exchange/src/recipients/presentation/recipients_bloc.dart';
 import 'package:bull_exchange/src/recipients/public/recipient_filter_criteria.dart';
@@ -12,7 +15,6 @@ import 'package:bull_ui/bull_ui.dart';
 import 'package:material_ui/material_ui.dart'
     show MaterialLocalizations, PopScope;
 import 'package:exchange/exchange.dart';
-import 'package:bull_exchange/src/recipients/presentation/recipients_failure_l10n.dart';
 
 /// What the screen shows: the list, the new-recipient form, or one
 /// recipient's details.
@@ -166,7 +168,7 @@ class _RecipientsScreenContentState extends State<_RecipientsScreenContent> {
                       return const SizedBox.shrink();
                     }
                     return Text(
-                      const RecipientsVirtualIbanNotAvailableFailure()
+                      const ExchangeVirtualIbanNotAvailableFailure()
                           .toTranslated(context),
                       style: context.bullType.body,
                     );

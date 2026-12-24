@@ -1,7 +1,8 @@
 import 'dart:async';
 
+import 'package:bull_exchange/src/autobuy/domain/autobuy_switch_event.dart';
+import 'package:bull_exchange/src/autobuy/domain/autobuy_switch_state.dart';
 import 'package:bull_exchange/src/autobuy/presentation/autobuy_bloc.dart';
-import 'package:bull_exchange/src/autobuy/presentation/autobuy_switch.dart';
 import 'package:bull_exchange/src/exchange_l10n.dart';
 import 'package:bull_exchange/src/steps_l10n.dart';
 import 'package:bull_ui/bull_ui.dart'
@@ -22,13 +23,18 @@ class AutoBuyHomeCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final state = context.watch<AutoBuySwitchBloc>().state;
     final problem = switch (state) {
-      SwitchShown(problem: SwitchWriteRefused(:final refusal)) =>
-        refusal.toTranslated(context),
-      SwitchShown(problem: SwitchWriteFailed()) =>
-        context.loc.autoBuyUpdateError,
+      SwitchOff(problem: SwitchWriteRefused(:final refusal)) ||
+      SwitchOn(
+        problem: SwitchWriteRefused(:final refusal),
+      ) => refusal.toTranslated(context),
+      SwitchOff(problem: SwitchWriteFailed()) ||
+      SwitchOn(problem: SwitchWriteFailed()) => context.loc.autoBuyUpdateError,
       SwitchDeactivating(confirm: ConfirmUnverified()) =>
         context.loc.exchangeStepUnverified,
-      SwitchShown() || SwitchDeactivating() || SwitchSessionEnded() => null,
+      SwitchOff(problem: null) ||
+      SwitchOn(problem: null) ||
+      SwitchDeactivating() ||
+      SwitchSessionEnded() => null,
     };
     // Prototype `ex-dash`: the Auto-buy row and what it does.
     final label = context.loc.autoBuyTitle;
@@ -61,28 +67,34 @@ class AutoBuyHomeCard extends StatelessWidget {
         ),
         problem: problem,
       ),
-      SwitchShown(:final active, :final restricted) =>
-        ExchangeDashboardToggleTile(
-          label: label,
-          icon: icon,
-          caption: caption,
-          value: active,
-          onChanged: restricted
-              ? null
-              : (value) => value
-                    ? onActivate()
-                    : unawaited(_confirmDeactivate(context)),
-          problem: problem,
-        ),
-      SwitchSessionEnded(:final active) => ExchangeDashboardToggleTile(
+      SwitchOff(:final restricted) => ExchangeDashboardToggleTile(
         label: label,
         icon: icon,
         caption: caption,
-        value: active,
+        value: false,
+        onChanged: restricted ? null : (value) => _changed(context, value),
+        problem: problem,
+      ),
+      SwitchOn(:final restricted) => ExchangeDashboardToggleTile(
+        label: label,
+        icon: icon,
+        caption: caption,
+        value: true,
+        onChanged: restricted ? null : (value) => _changed(context, value),
+        problem: problem,
+      ),
+      SwitchSessionEnded() => ExchangeDashboardToggleTile(
+        label: label,
+        icon: icon,
+        caption: caption,
+        value: true,
         onChanged: null,
       ),
     };
   }
+
+  void _changed(BuildContext context, bool value) =>
+      value ? onActivate() : unawaited(_confirmDeactivate(context));
 
   /// Prototype `ex-autobuy-off`: Keep it or Turn off.
   Future<void> _confirmDeactivate(BuildContext context) async {

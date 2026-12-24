@@ -1,13 +1,14 @@
 import 'package:bull_exchange/bull_exchange.dart' show ExchangeLocalizations;
-import 'package:bull_exchange/src/buy/presentation/buy_accelerate_flow.dart';
 import 'package:bull_exchange/src/buy/buy_accelerate_shell.dart';
+import 'package:bull_exchange/src/buy/domain/buy_accelerate_event.dart';
+import 'package:bull_exchange/src/buy/domain/buy_accelerate_state.dart';
 import 'package:bull_ui/bull_ui.dart'
     show BullUiLocalizations, bullUiLocalizationsDelegate;
 import 'package:bull_ui/testing.dart';
 import 'package:exchange/exchange.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:primitives/primitives.dart' show BitcoinUnit;
+import 'package:primitives/primitives.dart' show BitcoinUnit, Ok;
 
 import 'buy_fixtures.dart';
 
@@ -42,10 +43,7 @@ Future<void> _pump(
 void main() {
   final loading = accelerateFlowStart(buySession, 'b-1').state;
   final quote = AccelerateQuote(buyOrder(status: OrderStatus.inProgress), _fee);
-  final ready = transitionAccelerateFlow(
-    loading,
-    AccelerateLoaded(1, ReadGot(quote)),
-  ).state;
+  final ready = loading.next(AccelerateLoaded(1, Ok(quote))).state;
 
   // The accelerate route is often opened with nothing under it (from an
   // order's details): its back is the flow's event, never implied.

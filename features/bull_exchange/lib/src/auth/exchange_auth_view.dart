@@ -1,7 +1,8 @@
 import 'package:bull_ui/pages.dart';
 
 import '../exchange_l10n.dart';
-import 'exchange_auth_machine.dart';
+import 'exchange_auth_state.dart';
+import 'exchange_auth_event.dart';
 
 import 'dart:async';
 import 'dart:convert';
@@ -37,7 +38,7 @@ typedef ExchangeAuthHost = ({
   Future<void> Function(BuildContext) retryAccess,
 });
 
-/// The sign-in WebView, driven by [transitionAuth]. [onDone] runs once, when
+/// The sign-in WebView, driven by [ExchangeAuthState.next]. [onDone] runs once, when
 /// the API key is stored; [onExit] once, when the user leaves first.
 class ExchangeAuthView extends StatefulWidget {
   final VoidCallback onExit;
@@ -70,7 +71,7 @@ class _ExchangeAuthViewState extends State<ExchangeAuthView> {
   void _add(ExchangeAuthEvent event) {
     if (!mounted) return;
     final previous = _state;
-    final next = transitionAuth(previous, event);
+    final next = previous.next(event);
     if (next == previous) return;
     setState(() => _state = next);
     switch (next) {

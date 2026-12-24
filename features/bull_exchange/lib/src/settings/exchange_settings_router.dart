@@ -10,18 +10,24 @@ import 'package:primitives/primitives.dart';
 
 import '../default_wallets/default_wallets_payout_fields.dart';
 import '../default_wallets/default_wallets_router.dart';
-import '../exchange_failure_l10n.dart';
 import '../exchange_landing_navigation.dart';
 import '../exchange_l10n.dart';
+import '../presentation/exchange_failure_l10n.dart';
 import '../session/exchange_session_scope.dart';
-import 'domain/manage_exchange_access_usecase.dart';
-import 'exchange_settings_route.dart';
+import 'domain/usecases/delete_exchange_account_usecase.dart';
+import 'domain/usecases/enable_exchange_access_usecase.dart';
 import 'domain/usecases/get_account_info_usecase.dart';
+import 'domain/usecases/get_exchange_access_usecase.dart';
 import 'domain/usecases/get_exchange_preferences_usecase.dart';
 import 'domain/usecases/get_exchange_statistics_usecase.dart';
 import 'domain/usecases/get_secure_file_upload_status_usecase.dart';
+import 'domain/usecases/pick_exchange_document_usecase.dart';
+import 'domain/usecases/resolve_exchange_access_usecase.dart';
+import 'domain/usecases/sign_out_of_exchange_usecase.dart';
 import 'domain/usecases/update_exchange_preferences_usecase.dart';
 import 'domain/usecases/upload_exchange_document_usecase.dart';
+import 'domain/usecases/watch_exchange_access_usecase.dart';
+import 'exchange_settings_route.dart';
 import 'presentation/account_info_cubit.dart';
 import 'presentation/exchange_access_settings_bloc.dart';
 import 'presentation/exchange_preferences_bloc.dart';
@@ -148,14 +154,12 @@ class ExchangeSettingsRouter {
         create: (_) {
           final owner = exchange();
           return ExchangePreferencesBloc(
-            getExchangePreferencesUsecase: GetExchangePreferencesUsecase(
-              exchange: owner,
-            ),
-            updateExchangePreferencesUsecase: UpdateExchangePreferencesUsecase(
-              save: (patch) => exchange().updateCurrentPreferences(patch),
-            ),
-            writeGate: owner.writeGate,
             session: owner.currentSession,
+            getPreferences: GetExchangePreferencesUsecase(exchange: owner),
+            updatePreferences: UpdateExchangePreferencesUsecase(
+              save: owner.updatePreferences,
+              writeGate: owner.writeGate,
+            ),
           );
         },
         child: ExchangePreferencesView(
@@ -168,13 +172,14 @@ class ExchangeSettingsRouter {
       path: ExchangeSettingsRoute.secureFileUpload.path,
       builder: (context, state) => BlocProvider(
         create: (_) => SecureUploadBloc(
-          getUploadStatusUsecase: GetSecureFileUploadStatusUsecase(
+          session: exchange().currentSession,
+          getUploadStatus: GetSecureFileUploadStatusUsecase(
             exchange: exchange(),
           ),
-          uploadDocumentUsecase: UploadExchangeDocumentUsecase(
-            fileSystem: const FileSystem.open(),
-            exchange: exchange(),
+          pickDocument: const PickExchangeDocumentUsecase(
+            fileSystem: FileSystem.open(),
           ),
+          uploadDocument: UploadExchangeDocumentUsecase(exchange: exchange()),
         ),
         child: const SecureFileUploadView(),
       ),
@@ -245,7 +250,8 @@ class ExchangeSettingsRouter {
         onSessionLostUnderAccountRoute: () =>
             context.goNamed(ExchangeAccessSettingsNavigation.name),
         accountDeletion: ExchangeAccountActions(
-          exchange: exchange,
+          session: () => exchange().currentSession,
+          deleteAccount: DeleteExchangeAccountUsecase(exchange()),
           failureMessage: (context, failure) => failure.toTranslated(context),
         ),
         onOpenRecipients: () => config.onOpenRecipients(context),
@@ -264,8 +270,11 @@ class ExchangeSettingsRouter {
       resolve: () => exchange().resolveAccess(),
     );
     return ExchangeAccessSettingsBloc(
-      WatchExchangeAccessUsecase(actions),
-      ManageExchangeAccessUsecase(actions),
+      getAccess: GetExchangeAccessUsecase(actions),
+      watchAccess: WatchExchangeAccessUsecase(actions),
+      enableAccess: EnableExchangeAccessUsecase(actions),
+      signOut: SignOutOfExchangeUsecase(actions),
+      resolveAccess: ResolveExchangeAccessUsecase(actions),
     );
   }
 }

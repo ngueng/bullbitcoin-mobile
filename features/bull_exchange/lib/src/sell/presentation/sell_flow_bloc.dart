@@ -1,175 +1,80 @@
 import 'dart:async';
 
-import 'package:bull_exchange/src/payin/spend_options_runner.dart';
 import 'package:bloc_concurrency/bloc_concurrency.dart';
-import 'package:bull_exchange/src/exchange_answers.dart';
+import 'package:bull_exchange/src/orders/domain/usecases/find_created_order_usecase.dart';
+import 'package:bull_exchange/src/orders/domain/usecases/get_market_rate_usecase.dart';
 import 'package:bull_exchange/src/payin/payin_runner.dart';
-import 'package:bull_exchange/src/payin/payin_spend_calls.dart';
+import 'package:bull_exchange/src/payin/spend_options_runner.dart';
 import 'package:bull_exchange/src/payout/payout_requirements_runner.dart';
-import 'package:bull_exchange/src/sell/presentation/sell_flow.dart';
-import 'package:bull_logger/bull_logger.dart';
+import 'package:bull_exchange/src/sell/domain/sell_effect.dart';
+import 'package:bull_exchange/src/sell/domain/sell_event.dart';
+import 'package:bull_exchange/src/sell/domain/sell_state.dart';
+import 'package:bull_exchange/src/sell/domain/usecases/create_sell_order_usecase.dart';
+import 'package:bull_exchange/src/sell/domain/usecases/get_sell_max_usecase.dart';
+import 'package:bull_exchange/src/sell/domain/usecases/load_sell_context_usecase.dart';
+import 'package:bull_exchange/src/sell/domain/usecases/refresh_sell_order_usecase.dart';
 import 'package:clock/clock.dart';
 import 'package:exchange/exchange.dart';
 import 'package:exchange/steps.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:primitives/primitives.dart';
+import 'package:primitives/primitives.dart' show Err, Ok;
 
-/// The exchange and wallet calls of the sell flow, bound to one session.
-typedef SellFlowCalls = ({
-  Future<ExchangeRead<SellContext>> Function() loadContext,
-  Future<ExchangeRead<double>> Function(Market market) rate,
-  Future<int?> Function(PayinFromAppWallet source) max,
-  Future<OrderCreateAnswered<SellRequest, Order>> Function(
-    OrderSendCreate<SellRequest> effect,
-  )
-  create,
-  Future<ExchangeRead<Order>> Function(SellRequest request, DateTime sentAt)
-  findCreated,
-  Future<ExchangeRead<Order>> Function(Order order) refresh,
-  PayoutRequirementsCalls requirements,
-  PayinCalls payin,
-  SpendOptionsCalls spend,
-  ExchangeWriteGate gate,
-});
-
-SellFlowCalls sellFlowCallsOf(
-  Exchange exchange,
-  ExchangeSession session,
-  PayinWalletServices wallets, {
-  required Future<List<SellWallet>?> Function() sellWallets,
-  required Future<int?> Function(PayinFromAppWallet source) sellMax,
-}) {
-  final orders = exchange.orders(session.environment);
-  return (
-    loadContext: () async {
-      final summary = readOfResult(
-        await exchange.getUserSummary(session.environment),
-      );
-      // The account's own answer comes first: a rejected session ends the
-      // flow whatever the wallets say.
-      final listed = summary is ReadGot ? await sellWallets() : null;
-      return switch (summary) {
-        ReadGot(:final value) =>
-          listed == null
-              ? const ReadUnreachable('sell wallets', isNetwork: false)
-              : ReadGot(SellContext(value, wallets: listed)),
-        ReadMissing() => const ReadMissing(),
-        ReadUnreachable(:final reason, :final isNetwork) => ReadUnreachable(
-          reason,
-          isNetwork: isNetwork,
-        ),
-        ReadSessionRejected(:final why) => ReadSessionRejected(why),
-        ReadMalformed(:final reason) => ReadMalformed(reason),
-      };
-    },
-    max: sellMax,
-    rate: (market) async =>
-        switch (await exchange.limitOrders.getSellRate(market.currency.code)) {
-          Ok(:final value) => ReadGot(value.userPrice),
-          Err(:final failure) => readOfExchangeFailure(failure),
-        },
-    create: (effect) => runOrderCreate(
-      gate: exchange.writeGate,
-      session: session,
-      effect: effect,
-      create: (request) async {
-        if (request.source case PayinFromAppWallet(witness: _?)) {
-          return const WriteNotSent(ExchangeNotSentReason.sessionChanged);
-        }
-        final usePayjoin = await _payjoinAsked(wallets, request.source);
-        return switch (request.payout) {
-          SellToBalance() => orders.placeSellOrder(
-            orderAmount: request.orderAmount,
-            currency: request.amount.market.currency,
-            network: request.source.rail,
-            usePayjoin: usePayjoin,
-          ),
-          SellToRecipient(:final recipient) => orders.placePayOrder(
-            orderAmount: request.orderAmount,
-            recipientId: recipient.orderParams.recipientId,
-            network: request.source.rail,
-            paymentProcessor: recipient.orderParams.paymentProcessor,
-            usePayjoin: usePayjoin,
-            securityQuestion: recipient.orderParams.interacAnswer?.question,
-            securityAnswer: recipient.orderParams.interacAnswer?.answer,
-          ),
-        };
-      },
-    ),
-    findCreated: (request, sentAt) async =>
-        switch (await orders.getOrders(type: request.sent.type)) {
-          Ok(:final value) => switch (findCreatedOrder(
-            request.sent,
-            sentAt,
-            value,
-          )) {
-            final order? => ReadGot(order),
-            null => const ReadMissing(),
-          },
-          Err(:final failure) => readOfExchangeFailure(failure),
-        },
-    refresh: (order) async {
-      if (order is FiatPaymentOrder) {
-        return readOfResult(await orders.refreshPayOrder(order.orderId));
-      }
-      if (order is SellOrder) {
-        return readOfResult(await orders.refreshSellOrder(order.orderId));
-      }
-      return readOfResult(await orders.getOrder(order.orderId));
-    },
-    requirements: payoutRequirementsCallsOf(exchange, session),
-    payin: payinCallsOf(exchange, session, wallets),
-    spend: spendOptionsCallsOf(session, wallets),
-    gate: exchange.writeGate,
-  );
-}
-
-/// The order asks the exchange for a payjoin URI only for an on-chain payin
-/// from an app wallet, and only when the account's setting allows it.
-Future<bool> _payjoinAsked(
-  PayinWalletServices wallets,
-  PayinSource source,
-) async {
-  if (source case PayinFromAppWallet(rail: BtcNetwork.bitcoin)) {
-    return switch (await wallets.payjoinPolicy.load()) {
-      Ok(:final value) => value.sellEnabled,
-      Err() => false,
-    };
-  }
-  return false;
-}
-
-/// Shell of [transitionSellFlow]: applies events one at a time, emits the
-/// new state and runs its effects. Every answer carries the attempt, order
-/// id or ticket that asked for it; the machine drops stale ones.
+/// Shell of [SellFlowState.next]: applies events one at a time, emits the
+/// new state and runs each effect through its use case with the flow's
+/// session. Every answer carries the attempt, order id or ticket that asked
+/// for it; the machine drops stale ones.
 class SellFlowBloc extends Bloc<SellFlowEvent, SellFlowState> {
   SellFlowBloc({
-    required SellFlowCalls Function(ExchangeSession session) calls,
     required ExchangeSession? session,
     required Stream<ExchangeAccess> accessChanges,
+    required LoadSellContextUsecase loadContext,
+    required GetMarketRateUsecase getMarketRate,
+    required GetSellMaxUsecase getSellMax,
+    required CreateSellOrderUsecase createOrder,
+    required FindCreatedOrderUsecase findCreatedOrder,
+    required RefreshSellOrderUsecase refreshOrder,
+    required PayoutRequirementsUsecases requirements,
+    required PayinUsecases payin,
+    required SpendOptionsUsecases spendOptions,
   }) : this._(
-         session,
-         session == null ? null : calls(session),
-         accessChanges,
          sellFlowStart(session),
+         session,
+         accessChanges,
+         loadContext,
+         getMarketRate,
+         getSellMax,
+         createOrder,
+         findCreatedOrder,
+         refreshOrder,
+         requirements,
+         payin,
+         spendOptions,
        );
 
   SellFlowBloc._(
-    ExchangeSession? session,
-    this._calls,
-    Stream<ExchangeAccess> accessChanges,
     SellFlowNext start,
+    this._session,
+    Stream<ExchangeAccess> accessChanges,
+    this._loadContext,
+    this._getMarketRate,
+    this._getSellMax,
+    this._createOrder,
+    this._findCreatedOrder,
+    this._refreshOrder,
+    PayoutRequirementsUsecases requirements,
+    PayinUsecases payin,
+    SpendOptionsUsecases spendOptions,
   ) : super(start.state) {
     on<SellFlowEvent>(_onEvent, transformer: sequential());
-    final calls = _calls;
-    if (calls != null && session != null) {
-      _requirements = PayoutRequirementsRunner(calls.requirements, (event) {
+    final session = _session;
+    if (session != null) {
+      _requirements = PayoutRequirementsRunner(requirements, session, (event) {
         if (!isClosed) add(SellRequirementsChanged(event));
       });
-      _payin = PayinRunner(calls.payin, calls.gate, session, (event) {
+      _payin = PayinRunner(payin, session, (event) {
         if (!isClosed) add(SellPayinChanged(event));
       });
-      _spend = SpendOptionsRunner(calls.spend, (event) {
+      _spend = SpendOptionsRunner(spendOptions, session, (event) {
         if (!isClosed) add(SellSpendChanged(event));
       });
     }
@@ -179,7 +84,15 @@ class SellFlowBloc extends Bloc<SellFlowEvent, SellFlowState> {
     _run(start.effects);
   }
 
-  final SellFlowCalls? _calls;
+  /// The session the flow opened with; null runs nothing (the flow starts
+  /// ended).
+  final ExchangeSession? _session;
+  final LoadSellContextUsecase _loadContext;
+  final GetMarketRateUsecase _getMarketRate;
+  final GetSellMaxUsecase _getSellMax;
+  final CreateSellOrderUsecase _createOrder;
+  final FindCreatedOrderUsecase _findCreatedOrder;
+  final RefreshSellOrderUsecase _refreshOrder;
   PayoutRequirementsRunner? _requirements;
   PayinRunner? _payin;
   SpendOptionsRunner? _spend;
@@ -203,7 +116,7 @@ class SellFlowBloc extends Bloc<SellFlowEvent, SellFlowState> {
         _walletAttempt = null;
       }
     }
-    final next = transitionSellFlow(state, admitted);
+    final next = state.next(admitted);
     if (next.state is SellClosed || next.state is SellSessionEnded) {
       _walletAttempt?.retire();
       _walletAttempt = null;
@@ -214,38 +127,39 @@ class SellFlowBloc extends Bloc<SellFlowEvent, SellFlowState> {
   }
 
   void _run(List<SellFlowEffect> effects) {
-    final calls = _calls;
-    if (calls == null) return;
+    final session = _session;
+    if (session == null) return;
     for (final effect in effects) {
       switch (effect) {
         case SellLoadContext(:final attempt):
           _answer(
-            calls.loadContext().then((r) => SellContextLoaded(attempt, r)),
+            _loadContext
+                .execute(session)
+                .then((r) => SellContextLoaded(attempt, r)),
           );
         case SellReloadForDetour():
-          _answer(calls.loadContext().then(SellDetourLoaded.new));
+          _answer(_loadContext.execute(session).then(SellDetourLoaded.new));
         case SellFetchRate(:final market):
           _answer(
-            calls
-                .rate(market)
+            _getMarketRate
+                .execute(session, market)
                 .then((r) => SellAmountChanged(AmountRateArrived(market, r))),
           );
         case SellReadMax(:final source, :final draft):
           _answer(
-            calls
-                .max(source)
-                .then<SellFlowEvent>((sats) => SellMaxRead(source, draft, sats))
-                // A fee or wallet call that throws is a max that could not be
-                // read: the page says so instead of a button that does nothing.
-                .onError<Exception>((_, _) {
-                  log.warning('Sell max unavailable: read failed');
-                  return SellMaxRead(source, draft, null);
-                }),
+            _getSellMax
+                .execute(source)
+                .then(
+                  (r) => SellMaxRead(source, draft, switch (r) {
+                    Ok(:final value) => value,
+                    Err() => null,
+                  }),
+                ),
           );
         case SellRequirementsEffect(:final effect):
           _requirements?.run([effect]);
         case SellOrderEffect(:final effect):
-          _order(calls, effect);
+          _order(session, effect);
         case SellPayinEffect(:final effect):
           _payin?.run([effect]);
         case SellSpendEffect(:final effect):
@@ -268,15 +182,19 @@ class SellFlowBloc extends Bloc<SellFlowEvent, SellFlowState> {
     SellClosed() => null,
   };
 
-  void _order(SellFlowCalls calls, OrderStepEffect<SellRequest> effect) {
+  void _order(ExchangeSession session, OrderStepEffect<SellRequest> effect) {
     switch (effect) {
       case final OrderSendCreate<SellRequest> send:
         _sentAt[send.attempt] = clock.now();
-        _answer(calls.create(send).then(SellOrderChanged.new));
+        _answer(_createOrder.execute(session, send).then(SellOrderChanged.new));
       case OrderFindCreated(:final request, :final attempt):
         _answer(
-          calls
-              .findCreated(request, _sentAt[attempt] ?? clock.now())
+          _findCreatedOrder
+              .execute<Order>(
+                session,
+                request.sent,
+                _sentAt[attempt] ?? clock.now(),
+              )
               .then((r) => SellOrderChanged(OrderFindAnswered(attempt, r))),
         );
       case OrderStartLockTimer(:final orderId):
@@ -305,8 +223,8 @@ class SellFlowBloc extends Bloc<SellFlowEvent, SellFlowState> {
         };
         if (order == null || order.orderId != orderId) break;
         _answer(
-          calls
-              .refresh(order)
+          _refreshOrder
+              .execute(session, order)
               .then((r) => SellOrderChanged(OrderRefreshed(orderId, r))),
         );
       case OrderScheduleRefreshRetry(:final orderId):

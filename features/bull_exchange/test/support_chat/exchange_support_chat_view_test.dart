@@ -8,17 +8,26 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:primitives/primitives.dart';
 
+import 'support_chat_usecase_fakes.dart';
+
+const _chatSession = ExchangeSession(
+  environment: ExchangeEnvironment.mainnet,
+  epoch: 1,
+  sessionId: 'chat',
+);
+
 void main() {
   Future<void> pumpChat(
     WidgetTester tester, {
     List<SupportChatMessage> messages = const [],
   }) async {
     final exchange = exchangeForTesting(
+      access: fixedAccessForTesting(const ExchangeAccessSignedIn(_chatSession)),
       chat: (
-        getMessages: ({page, pageSize}) async => Ok(messages),
-        sendMessage: ({required text, attachments}) async =>
+        getMessages: (_, {page, pageSize}) async => Ok(messages),
+        sendMessage: (_, {required text, attachments}) async =>
             fail('unexpected send'),
-        getAttachment: (_) async => fail('unexpected download'),
+        getAttachment: (_, _) async => fail('unexpected download'),
         getUnreadCount: (_) async => fail('unexpected unread count'),
         markAllRead: (_) async => fail('unexpected mark read'),
       ),
@@ -34,6 +43,12 @@ void main() {
         supportedLocales: ExchangeLocalizations.supportedLocales,
         home: ExchangeSupportChatView(
           exchange: exchange,
+          pickImages: FakePickImageAttachmentsUsecase(
+            () => fail('unexpected image pick'),
+          ),
+          pickFile: FakePickFileAttachmentUsecase(
+            () => fail('unexpected file pick'),
+          ),
           onBack: () {},
           onMessagesRead: () {},
         ),

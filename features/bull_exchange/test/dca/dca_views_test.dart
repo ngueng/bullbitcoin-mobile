@@ -1,6 +1,7 @@
 import 'package:bull_exchange/bull_exchange.dart' show ExchangeLocalizations;
 import 'package:bull_exchange/src/dca/dca_flow_shell.dart';
-import 'package:bull_exchange/src/dca/presentation/dca_flow.dart';
+import 'package:bull_exchange/src/dca/domain/dca_event.dart';
+import 'package:bull_exchange/src/dca/domain/dca_state.dart';
 import 'package:bull_ui/bull_ui.dart'
     show BullPickerSheet, BullSegmented, bullUiLocalizationsDelegate;
 import 'package:bull_ui/testing.dart';
@@ -8,6 +9,7 @@ import 'package:exchange/exchange.dart';
 import 'package:exchange/steps.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:primitives/primitives.dart' show Ok;
 
 import '../support/button_finder.dart';
 import 'dca_fixtures.dart';
@@ -74,7 +76,7 @@ void main() {
     final payoutState = applyDca(dcaLoadingState, [
       DcaContextLoaded(
         1,
-        ReadGot(
+        Ok(
           dcaContextWith(
             wallets: const DefaultWallets(
               bitcoin: DefaultWallet(
@@ -87,7 +89,7 @@ void main() {
         ),
       ),
       const DcaAmountChanged(
-        AmountRateArrived(ExchangeCatalog.cad, ReadGot(50000.0)),
+        AmountRateArrived(ExchangeCatalog.cad, Ok(50000.0)),
       ),
       const DcaAmountChanged(AmountTyped('10')),
       const DcaFrequencyPicked(DcaBuyFrequency.weekly),

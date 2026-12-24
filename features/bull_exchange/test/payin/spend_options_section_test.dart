@@ -4,17 +4,24 @@ import 'dart:ui' show Tristate;
 
 import 'package:address_view/address_view.dart' show AddressViewer;
 import 'package:bull_exchange/bull_exchange.dart' show ExchangeLocalizations;
-import 'package:bull_exchange/src/payin/spend_options.dart';
+import 'package:bull_exchange/src/payin/spend_options_event.dart';
 import 'package:bull_exchange/src/payin/spend_options_runner.dart';
 import 'package:bull_exchange/src/payin/spend_options_section.dart';
+import 'package:bull_exchange/src/payin/spend_options_state.dart';
 import 'package:bull_ui/bull_ui.dart'
     show BullFadingLinearProgress, BullFeeSheet;
 import 'package:bull_ui/testing.dart';
+import 'package:exchange/exchange.dart'
+    show ExchangeWalletCoinsUnavailableFailure;
 import 'package:fees/fees.dart';
 import 'package:fees_feature/fee_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:primitives/primitives.dart' show Err, Ok;
 import 'package:sync/sync.dart' show BitcoinCoin, Keychain;
+
+import 'payin_fixtures.dart';
+import 'payin_usecase_fakes.dart';
 
 const _fees = FeeOptions(
   fastest: RelativeFee(2500),
@@ -128,31 +135,38 @@ void main() {
   testWidgets('opening the fee sheet after a coin refusal never builds', (
     tester,
   ) async {
-    var state = transitionSpendOptions(
-      _ready,
-      const SpendCoinsRequested(),
-    ).state;
-    state = transitionSpendOptions(state, const SpendCoinsRead(null)).state;
+    var state = _ready.next(const SpendCoinsRequested()).state;
+    state = state
+        .next(
+          const SpendCoinsRead(Err(ExchangeWalletCoinsUnavailableFailure())),
+        )
+        .state;
     final builds = <SpendPreviewShape>[];
     late final SpendOptionsRunner runner;
     void dispatch(SpendOptionsEvent event) {
-      final next = transitionSpendOptions(state, event);
+      final next = state.next(event);
       state = next.state;
       runner.run(next.effects);
     }
 
-    runner = SpendOptionsRunner((
-      fees: () async => _fees,
-      coins: (_) async => null,
-      presets: (shape, _) async {
-        builds.add(shape);
-        return {};
-      },
-      custom: (shape, _) async {
-        builds.add(shape);
-        return const BitcoinFeePreviewSlot();
-      },
-    ), dispatch);
+    runner = SpendOptionsRunner(
+      fakeSpendOptions(
+        getFees: FakeGetFeeOptionsUsecase((_) async => const Ok(_fees)),
+        getCoins: FakeGetWalletCoinsUsecase(
+          (_) async => const Err(ExchangeWalletCoinsUnavailableFailure()),
+        ),
+        previewPresets: FakePreviewFeePresetsUsecase((shape, _) async {
+          builds.add(shape);
+          return {};
+        }),
+        previewCustom: FakePreviewCustomFeeUsecase((shape, _) async {
+          builds.add(shape);
+          return const BitcoinFeePreviewSlot();
+        }),
+      ),
+      payinSession,
+      dispatch,
+    );
     addTearDown(runner.close);
 
     await _pump(tester, state, [], onEvent: dispatch);

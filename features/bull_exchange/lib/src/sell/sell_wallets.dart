@@ -1,6 +1,6 @@
 import 'package:bull_logger/bull_logger.dart';
 import 'package:bull_exchange/src/sell/domain/sell_max_amount.dart';
-import 'package:bull_exchange/src/sell/presentation/sell_flow.dart';
+import 'package:bull_exchange/src/sell/domain/sell_state.dart';
 import 'package:exchange/exchange.dart';
 import 'package:exchange/steps.dart' show PayinFromAppWallet;
 import 'package:fees/fees.dart';
@@ -48,7 +48,9 @@ Future<List<SellWallet>?> Function() sellWalletsOf({
 /// its coins or the fee rate can't be read, or nothing is left.
 Future<int?> Function(PayinFromAppWallet source) sellMaxOf({
   required WalletInventory inventory,
-  required Future<List<Coin>?> Function(String walletId) coins,
+  required Future<Result<List<Coin>, ExchangeWalletCoinsUnavailableFailure>>
+  Function(String walletId)
+  coins,
   required Fees fees,
 }) => (source) async {
   final WalletRegistration wallet;
@@ -69,10 +71,13 @@ Future<int?> Function(PayinFromAppWallet source) sellMaxOf({
     log.warning('Sell max unavailable: fee rate unavailable');
     return null;
   }
-  final unspent = await coins(wallet.id);
-  if (unspent == null) {
-    log.warning('Sell max unavailable: coins unreadable');
-    return null;
+  final List<Coin> unspent;
+  switch (await coins(wallet.id)) {
+    case Ok(:final value):
+      unspent = value;
+    case Err():
+      log.warning('Sell max unavailable: coins unreadable');
+      return null;
   }
   final max = sellMaxSat(
     spendable: [

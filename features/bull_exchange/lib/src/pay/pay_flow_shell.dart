@@ -1,11 +1,12 @@
 import 'dart:async';
 
-import 'package:bull_exchange/src/payin/spend_options.dart';
 import 'package:bull_exchange/src/payin/review_details.dart';
 import 'package:bull_exchange/src/payin/spend_options_section.dart';
+import 'package:bull_exchange/src/payin/spend_options_state.dart';
 import 'package:bull_exchange/src/exchange_l10n.dart';
 import 'package:bull_exchange/src/exchange_landing_navigation.dart';
-import 'package:bull_exchange/src/pay/presentation/pay_flow.dart';
+import 'package:bull_exchange/src/pay/domain/pay_state.dart';
+import 'package:bull_exchange/src/pay/domain/pay_event.dart';
 import 'package:bull_exchange/src/pay/presentation/pay_flow_bloc.dart';
 import 'package:bull_exchange/src/pay/pay_amount_view.dart';
 import 'package:bull_exchange/src/pay/widgets/sinpe_receipt_card.dart';
@@ -16,7 +17,7 @@ import 'package:bull_exchange/src/payin/views/payin_source_view.dart';
 import 'package:bull_exchange/src/payin/views/payin_view.dart';
 import 'package:bull_exchange/src/payin/views/quote_review_view.dart';
 import 'package:bull_exchange/src/payout/payout_requirement_view.dart';
-import 'package:bull_exchange/src/recipients/presentation/recipients_failure_l10n.dart';
+import 'package:bull_exchange/src/presentation/exchange_failure_l10n.dart';
 import 'package:bull_exchange/src/recipients/public/recipient_pick_view.dart';
 import 'package:bull_exchange/src/session/exchange_session_scope.dart';
 import 'package:bull_exchange/src/steps_l10n.dart';
@@ -237,7 +238,9 @@ List<Page<void>> payPagesFor(
           onBack: () => onEvent(const PayBackPressed()),
           problem: refused == null
               ? null
-              : const RecipientsSelectionFailure().toTranslated(context),
+              : const ExchangeRecipientsSelectionFailure().toTranslated(
+                  context,
+                ),
         ),
       ),
     ),
@@ -295,6 +298,7 @@ List<Page<void>> payPagesFor(
       _sourceKey,
       Builder(
         builder: (context) => PayinSourceView(
+          flow: PayinFlowKind.pay,
           title: payTitle(context, recipient),
           headline: context.loc.exchangePayWith,
           summary: context.loc.exchangePayWithSummary(
