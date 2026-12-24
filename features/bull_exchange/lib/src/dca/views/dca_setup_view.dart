@@ -2,7 +2,8 @@ import 'package:bull_exchange/src/widgets/exchange_no_balance.dart';
 
 import 'dart:async';
 
-import 'package:bull_exchange/src/dca/presentation/dca_flow.dart';
+import 'package:bull_exchange/src/dca/domain/dca_event.dart';
+import 'package:bull_exchange/src/dca/domain/dca_state.dart';
 import 'package:bull_exchange/src/dca/views/dca_review_view.dart'
     show dcaFrequencyLabel;
 import 'package:bull_exchange/src/exchange_l10n.dart';

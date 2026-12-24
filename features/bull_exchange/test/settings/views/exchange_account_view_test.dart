@@ -2,8 +2,12 @@ import 'dart:async';
 
 import 'package:bull_exchange/bull_exchange.dart' show ExchangeLocalizations;
 import 'package:bull_exchange/src/settings/domain/entities/account_info.dart';
-import 'package:bull_exchange/src/settings/domain/manage_exchange_access_usecase.dart';
+import 'package:bull_exchange/src/settings/domain/usecases/enable_exchange_access_usecase.dart';
 import 'package:bull_exchange/src/settings/domain/usecases/get_account_info_usecase.dart';
+import 'package:bull_exchange/src/settings/domain/usecases/get_exchange_access_usecase.dart';
+import 'package:bull_exchange/src/settings/domain/usecases/resolve_exchange_access_usecase.dart';
+import 'package:bull_exchange/src/settings/domain/usecases/sign_out_of_exchange_usecase.dart';
+import 'package:bull_exchange/src/settings/domain/usecases/watch_exchange_access_usecase.dart';
 import 'package:bull_exchange/src/settings/presentation/account_info_cubit.dart';
 import 'package:bull_exchange/src/settings/presentation/exchange_access_settings_bloc.dart';
 import 'package:bull_exchange/src/settings/views/exchange_account_view.dart';
@@ -68,8 +72,11 @@ void main() {
           providers: [
             BlocProvider(
               create: (_) => ExchangeAccessSettingsBloc(
-                WatchExchangeAccessUsecase(actions),
-                ManageExchangeAccessUsecase(actions),
+                getAccess: GetExchangeAccessUsecase(actions),
+                watchAccess: WatchExchangeAccessUsecase(actions),
+                enableAccess: EnableExchangeAccessUsecase(actions),
+                signOut: SignOutOfExchangeUsecase(actions),
+                resolveAccess: ResolveExchangeAccessUsecase(actions),
               ),
             ),
             BlocProvider(

@@ -1,6 +1,7 @@
 import 'dart:async';
 
-import 'package:bull_exchange/src/dca/presentation/dca_flow.dart';
+import 'package:bull_exchange/src/dca/domain/dca_event.dart';
+import 'package:bull_exchange/src/dca/domain/dca_state.dart';
 import 'package:bull_exchange/src/default_wallets/default_wallets_router.dart';
 import 'package:bull_exchange/src/exchange_l10n.dart';
 import 'package:bull_exchange/src/exchange_payout_field.dart';

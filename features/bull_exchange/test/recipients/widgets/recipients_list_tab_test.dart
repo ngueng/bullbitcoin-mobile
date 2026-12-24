@@ -6,6 +6,8 @@ import 'package:bull_exchange/src/recipients/domain/usecases/get_account_owner_n
 import 'package:bull_exchange/src/recipients/domain/usecases/watch_virtual_iban_usecase.dart';
 import 'package:bull_exchange/src/recipients/domain/entities/account_owner_name.dart';
 import 'package:exchange/exchange.dart';
+import 'package:bull_exchange/src/recipients/domain/recipients_event.dart';
+import 'package:bull_exchange/src/recipients/domain/recipients_state.dart';
 import 'package:bull_exchange/src/recipients/widgets/recipients_list_tab.dart';
 import 'package:bull_exchange/src/recipients/presentation/recipients_bloc.dart';
 import 'package:bull_exchange/src/recipients/public/recipient_view_model.dart';
@@ -44,7 +46,7 @@ final _recipient = recipientFixture(
 void main() {
   late _MockRecipientsBloc bloc;
   late RecipientsServices services;
-  late StreamController<Result<VirtualIban?, RecipientsFailure>> events;
+  late StreamController<Result<VirtualIban?, ExchangeFailure>> events;
 
   setUp(() {
     bloc = _MockRecipientsBloc();
@@ -344,7 +346,7 @@ void main() {
       recipients: [_recipient],
     );
     await pumpList(tester, initialState: initial, updates: updates.stream);
-    updates.add(initial.copyWith(isLoadingRecipients: true));
+    updates.add(initial.copyWith(listLoad: const ListLoadingFirst(1)));
     await tester.pump();
     await tester.tap(find.text('Satoshi Nakamoto'), warnIfMissed: false);
     verifyNever(() => bloc.add(RecipientsEvent.selected(_recipient)));
@@ -367,8 +369,7 @@ void main() {
           isOwner: true,
         ),
         jurisdictionFilter: Jurisdiction.europe,
-        failedToLoadConfidentialSepaAvailability:
-            const RecipientsNetworkFailure(),
+        sepaRead: const SepaReadFailed(ExchangeNetworkFailure()),
         recipients: [_recipient],
       ),
     );
@@ -393,8 +394,7 @@ void main() {
         ),
         jurisdictionFilter: Jurisdiction.europe,
         confidentialSepaAvailability: ConfidentialSepaAvailability.ready,
-        failedToLoadConfidentialSepaAvailability:
-            const RecipientsNetworkFailure(),
+        sepaRead: const SepaReadFailed(ExchangeNetworkFailure()),
         recipients: [confidential],
       ),
     );
@@ -637,7 +637,7 @@ void main() {
         confidentialSepaAvailability: ConfidentialSepaAvailability.ready,
         jurisdictionFilter: Jurisdiction.europe,
         sepaType: RecipientType.confidentialSepaEur,
-        isLoadingRecipients: true,
+        listLoad: const ListLoadingFirst(1),
         recipients: [interac],
         totalRecipients: 1,
         loadedPages: 1,

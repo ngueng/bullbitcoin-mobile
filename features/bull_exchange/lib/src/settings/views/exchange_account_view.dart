@@ -9,8 +9,9 @@ import '../../exchange_l10n.dart';
 import '../domain/entities/account_info.dart';
 import '../presentation/account_info_cubit.dart';
 import '../presentation/account_info_state.dart';
+import '../domain/exchange_access_settings_event.dart';
+import '../domain/exchange_access_settings_state.dart';
 import '../presentation/exchange_access_settings_bloc.dart';
-import '../presentation/exchange_access_settings_machine.dart';
 import '../presentation/exchange_settings_copy.dart';
 import 'account_info_view.dart' show exchangeVerificationTone;
 import 'exchange_settings_view.dart'

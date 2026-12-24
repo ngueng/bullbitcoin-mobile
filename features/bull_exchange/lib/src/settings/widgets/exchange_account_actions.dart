@@ -3,20 +3,25 @@ import 'dart:async';
 import 'package:exchange/exchange.dart';
 import 'package:primitives/primitives.dart';
 
-import '../presentation/account_deletion_machine.dart';
-import 'exchange_account_sheets.dart';
 import '../../exchange_l10n.dart';
+import '../domain/account_deletion_event.dart';
+import '../domain/account_deletion_state.dart';
+import '../domain/usecases/delete_exchange_account_usecase.dart';
+import 'exchange_account_sheets.dart';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:bull_ui/bull_ui.dart' show BullSnackBar;
 import 'package:bull_ui/pages.dart' show ExchangeDeleteAccountEntry;
 
 class ExchangeAccountActions extends StatefulWidget {
-  final Exchange Function() exchange;
+  /// The session the deletion is asked for; null when signed out.
+  final ExchangeSession? Function() session;
+  final DeleteExchangeAccountUsecase deleteAccount;
   final String Function(BuildContext, ExchangeFailure) failureMessage;
 
   const ExchangeAccountActions({
-    required this.exchange,
+    required this.session,
+    required this.deleteAccount,
     required this.failureMessage,
     super.key,
   });
@@ -30,7 +35,7 @@ class _ExchangeAccountActionsState extends State<ExchangeAccountActions> {
 
   void _addDeletion(AccountDeletionEvent event) {
     if (!mounted) return;
-    final next = transitionAccountDeletion(_deletion, event);
+    final next = _deletion.next(event);
     if (next == _deletion) return;
     setState(() => _deletion = next);
     switch (next) {
@@ -56,7 +61,7 @@ class _ExchangeAccountActionsState extends State<ExchangeAccountActions> {
   }
 
   Future<void> _requestDeletion() async {
-    final result = await widget.exchange().deleteAccount();
+    final result = await widget.deleteAccount.execute(widget.session());
     _addDeletion(switch (result) {
       Ok(value: ExchangeAccountDeletionOutcome.completed) =>
         const AccountDeletionSent(),

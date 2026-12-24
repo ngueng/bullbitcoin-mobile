@@ -1,14 +1,16 @@
 import 'package:address_view/address_view.dart' show AddressViewer;
-import 'package:bull_exchange/src/payin/spend_options.dart';
+import 'package:bull_exchange/src/payin/spend_options_state.dart';
+import 'package:bull_exchange/src/payin/spend_options_event.dart';
 import 'package:bull_exchange/bull_exchange.dart' show ExchangeLocalizations;
 import 'package:bull_exchange/src/payin/exchange_payin_ui.dart';
 import 'package:bull_exchange/src/payin/payin_runner.dart';
 import 'package:bull_exchange/src/payin/views/payin_view.dart';
 import 'package:bull_exchange/src/payin/views/quote_review_view.dart';
-import 'package:bull_exchange/src/sell/presentation/sell_flow.dart';
+import 'package:bull_exchange/src/sell/domain/sell_event.dart';
+import 'package:bull_exchange/src/sell/domain/sell_state.dart';
+import 'package:bull_exchange/src/sell/sell_flow_shell.dart';
 import 'package:bull_exchange/src/sell/views/sell_amount_view.dart';
 import 'package:bull_exchange/src/sell/views/sell_payout_view.dart';
-import 'package:bull_exchange/src/sell/sell_flow_shell.dart';
 import 'package:bull_exchange/src/widgets/flow_busy.dart';
 import 'package:bull_exchange/src/widgets/flow_status_view.dart';
 import 'package:bull_ui/bull_ui.dart'

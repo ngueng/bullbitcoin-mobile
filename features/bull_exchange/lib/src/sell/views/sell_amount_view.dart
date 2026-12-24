@@ -1,5 +1,6 @@
 import 'package:bull_exchange/src/exchange_l10n.dart';
-import 'package:bull_exchange/src/sell/presentation/sell_flow.dart';
+import 'package:bull_exchange/src/sell/domain/sell_event.dart';
+import 'package:bull_exchange/src/sell/domain/sell_state.dart';
 import 'package:bull_exchange/src/steps_l10n.dart';
 import 'package:bull_exchange/src/amount_problem_l10n.dart';
 import 'package:bull_exchange/src/exchange_amount_text.dart';

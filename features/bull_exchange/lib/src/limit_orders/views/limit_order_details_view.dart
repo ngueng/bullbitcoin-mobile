@@ -1,7 +1,9 @@
 import 'package:bull_exchange/src/exchange_l10n.dart';
-import 'package:bull_exchange/src/limit_orders/presentation/limit_order_cancel.dart';
+import 'package:bull_exchange/src/limit_orders/domain/limit_order_cancel_event.dart';
+import 'package:bull_exchange/src/limit_orders/domain/limit_order_cancel_state.dart';
+import 'package:bull_exchange/src/limit_orders/domain/limit_order_details_event.dart';
+import 'package:bull_exchange/src/limit_orders/domain/limit_order_details_state.dart';
 import 'package:bull_exchange/src/limit_orders/presentation/limit_order_details_bloc.dart';
-import 'package:bull_exchange/src/limit_orders/presentation/limit_order_details_flow.dart';
 import 'package:bull_exchange/src/limit_orders/widgets/limit_order_full_value_row.dart';
 import 'package:bull_exchange/src/limit_orders/views/limit_order_pages.dart'
     show LimitWaitingStatus;

@@ -1,19 +1,20 @@
 import 'dart:async';
 
-import 'package:bull_exchange/src/payin/spend_options.dart';
-import 'package:bull_exchange/src/payin/review_details.dart';
-import 'package:bull_exchange/src/payin/spend_options_section.dart';
 import 'package:bull_exchange/src/exchange_l10n.dart';
 import 'package:bull_exchange/src/exchange_landing_navigation.dart';
-import 'package:bull_exchange/src/payin/exchange_payin_ui.dart';
 import 'package:bull_exchange/src/payin/done_handoff.dart';
+import 'package:bull_exchange/src/payin/exchange_payin_ui.dart';
 import 'package:bull_exchange/src/payin/order_details_handoff.dart';
+import 'package:bull_exchange/src/payin/review_details.dart';
+import 'package:bull_exchange/src/payin/spend_options_section.dart';
+import 'package:bull_exchange/src/payin/spend_options_state.dart';
 import 'package:bull_exchange/src/payin/views/payin_view.dart';
 import 'package:bull_exchange/src/payin/views/quote_review_view.dart';
 import 'package:bull_exchange/src/payout/payout_requirement_view.dart';
-import 'package:bull_exchange/src/recipients/presentation/recipients_failure_l10n.dart';
+import 'package:bull_exchange/src/presentation/exchange_failure_l10n.dart';
 import 'package:bull_exchange/src/recipients/public/recipient_pick_view.dart';
-import 'package:bull_exchange/src/sell/presentation/sell_flow.dart';
+import 'package:bull_exchange/src/sell/domain/sell_event.dart';
+import 'package:bull_exchange/src/sell/domain/sell_state.dart';
 import 'package:bull_exchange/src/sell/presentation/sell_flow_bloc.dart';
 import 'package:bull_exchange/src/sell/views/sell_amount_view.dart';
 import 'package:bull_exchange/src/sell/views/sell_payout_view.dart';
@@ -313,7 +314,9 @@ List<Page<void>> sellPagesFor(
           onBack: () => onEvent(const SellBackPressed()),
           problem: refused == null
               ? null
-              : const RecipientsSelectionFailure().toTranslated(context),
+              : const ExchangeRecipientsSelectionFailure().toTranslated(
+                  context,
+                ),
         ),
       ),
     ),

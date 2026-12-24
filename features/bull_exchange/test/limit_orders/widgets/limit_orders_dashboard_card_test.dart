@@ -1,7 +1,10 @@
 import 'dart:async';
 
 import 'package:bull_exchange/bull_exchange.dart' show ExchangeLocalizations;
-import 'package:bull_exchange/src/limit_orders/presentation/limit_orders_list.dart';
+import 'package:bull_exchange/src/limit_orders/domain/limit_orders_list_event.dart';
+import 'package:bull_exchange/src/limit_orders/domain/limit_orders_list_state.dart';
+import 'package:bull_exchange/src/limit_orders/domain/usecases/cancel_all_limit_orders_usecase.dart';
+import 'package:bull_exchange/src/limit_orders/domain/usecases/get_active_limit_orders_usecase.dart';
 import 'package:bull_exchange/src/limit_orders/presentation/limit_orders_list_bloc.dart';
 import 'package:bull_exchange/src/limit_orders/widgets/limit_orders_dashboard_card.dart';
 import 'package:bull_ui/bull_ui.dart' show BullShimmerLine;
@@ -15,15 +18,17 @@ import 'package:mocktail/mocktail.dart';
 import 'package:primitives/primitives.dart';
 
 import '../limit_order_fixtures.dart';
+import '../limit_order_usecase_fakes.dart';
 
-class _Orders extends Mock implements ExchangeLimitOrders {}
+class _Orders extends Mock implements LimitOrdersRepository {}
 
 void main() {
   testWidgets('the row counts open orders and opens them as rows with Cancel '
       'all behind a confirm (prototype ex-dash, ex-limit-list, '
       'ex-limit-cancel-all)', (tester) async {
     final orders = _Orders();
-    when(() => orders.listActive()).thenAnswer((_) async => Ok([limitOrder()]));
+    when(() => orders.listActive(limitSession))
+        .thenAnswer((_) async => Ok([limitOrder()]));
     final exchange = exchangeForTesting(
       limitOrders: orders,
       access: fixedAccessForTesting(const ExchangeAccessSignedIn(limitSession)),
@@ -34,7 +39,9 @@ void main() {
         >.broadcast();
     addTearDown(notifications.close);
     final bloc = LimitOrdersListBloc(
-      calls: limitOrdersListCallsOf(exchange, limitSession),
+      session: limitSession,
+      getActiveOrders: GetActiveLimitOrdersUsecase(exchange),
+      cancelAllOrders: CancelAllLimitOrdersUsecase(exchange),
       notifications: notifications.stream,
     );
     addTearDown(bloc.close);
@@ -77,12 +84,12 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text(labels.limitOrdersCancelAllTitle), findsNothing);
-    verifyNever(() => orders.cancelAll());
+    verifyNever(() => orders.cancelAll(limitSession));
   });
 
   testWidgets('Cancel all goes from the orders to the empty list without a '
       'loading skeleton in between', (tester) async {
-    final reread = Completer<ExchangeRead<List<LimitOrder>>>();
+    final reread = Completer<Result<List<LimitOrder>, ExchangeReadFailure>>();
     var reads = 0;
     final notifications =
         StreamController<
@@ -90,11 +97,12 @@ void main() {
         >.broadcast();
     addTearDown(notifications.close);
     final bloc = LimitOrdersListBloc(
-      calls: (
-        list: () => reads++ == 0
-            ? Future.value(ReadGot([limitOrder()]))
-            : reread.future,
-        cancelAll: () async => const CancelAllDone(),
+      session: limitSession,
+      getActiveOrders: FakeGetActiveLimitOrdersUsecase(
+        (_) => reads++ == 0 ? Future.value(Ok([limitOrder()])) : reread.future,
+      ),
+      cancelAllOrders: FakeCancelAllLimitOrdersUsecase(
+        (_) async => const Ok(null),
       ),
       notifications: notifications.stream,
     );
@@ -142,7 +150,7 @@ void main() {
     await tester.pump();
     expect(find.byType(BullShimmerLine), findsNothing);
 
-    reread.complete(const ReadGot([]));
+    reread.complete(const Ok([]));
     await tester.pumpAndSettle();
     expect(bloc.state, isA<ListShown>());
     expect(find.text(labels.limitOrdersNoneOpen), findsWidgets);
@@ -150,10 +158,10 @@ void main() {
 
   testWidgets('after Cancel all, a new order makes the empty page load '
       'again instead of saying none are open', (tester) async {
-    final third = Completer<ExchangeRead<List<LimitOrder>>>();
-    final answers = <Future<ExchangeRead<List<LimitOrder>>>>[
-      Future.value(ReadGot([limitOrder()])),
-      Future.value(const ReadGot(<LimitOrder>[])),
+    final third = Completer<Result<List<LimitOrder>, ExchangeReadFailure>>();
+    final answers = <Future<Result<List<LimitOrder>, ExchangeReadFailure>>>[
+      Future.value(Ok([limitOrder()])),
+      Future.value(const Ok(<LimitOrder>[])),
       third.future,
     ];
     final notifications =
@@ -162,9 +170,12 @@ void main() {
         >.broadcast();
     addTearDown(notifications.close);
     final bloc = LimitOrdersListBloc(
-      calls: (
-        list: () => answers.removeAt(0),
-        cancelAll: () async => const CancelAllDone(),
+      session: limitSession,
+      getActiveOrders: FakeGetActiveLimitOrdersUsecase(
+        (_) => answers.removeAt(0),
+      ),
+      cancelAllOrders: FakeCancelAllLimitOrdersUsecase(
+        (_) async => const Ok(null),
       ),
       notifications: notifications.stream,
     );
@@ -211,7 +222,7 @@ void main() {
     expect(find.text(labels.limitOrdersNoneOpen), findsNothing);
     expect(find.text(labels.limitOrdersCreateNew.toUpperCase()), findsNothing);
 
-    third.complete(ReadGot([limitOrder()]));
+    third.complete(Ok([limitOrder()]));
     await tester.pumpAndSettle();
     expect(find.text(labels.limitOrderStatusActive), findsOneWidget);
   });

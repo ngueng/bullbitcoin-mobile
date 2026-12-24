@@ -1,7 +1,8 @@
 import 'dart:convert';
 
 import 'package:bull_exchange/bull_exchange.dart' show ExchangeLocalizations;
-import 'package:bull_exchange/src/withdraw/presentation/withdraw_flow.dart';
+import 'package:bull_exchange/src/withdraw/domain/withdraw_event.dart';
+import 'package:bull_exchange/src/withdraw/domain/withdraw_state.dart';
 import 'package:bull_exchange/src/withdraw/views/withdraw_amount_view.dart';
 import 'package:bull_exchange/src/withdraw/views/withdraw_review_view.dart';
 import 'package:bull_exchange/src/withdraw/withdraw_flow_shell.dart';

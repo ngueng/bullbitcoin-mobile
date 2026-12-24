@@ -3,11 +3,13 @@ import 'package:bull_exchange/src/exchange_l10n.dart';
 import 'dart:async';
 
 import 'package:exchange/exchange.dart';
-import 'package:bull_exchange/src/recipients/widgets/recipient_form_continue_button.dart';
-import 'package:bull_exchange/src/recipients/presentation/recipients_bloc.dart';
+import 'package:bull_exchange/src/presentation/exchange_failure_l10n.dart';
+import 'package:bull_exchange/src/recipients/domain/recipients_event.dart';
+import 'package:bull_exchange/src/recipients/domain/recipients_state.dart';
 import 'package:bull_exchange/src/recipients/presentation/models/cad_biller_view_model.dart';
 import 'package:bull_exchange/src/recipients/presentation/models/recipient_form_data_model.dart';
-import 'package:bull_exchange/src/recipients/presentation/recipients_failure_l10n.dart';
+import 'package:bull_exchange/src/recipients/presentation/recipients_bloc.dart';
+import 'package:bull_exchange/src/recipients/widgets/recipient_form_continue_button.dart';
 import 'package:bull_ui/bull_ui.dart'
     show Gap, BullTypographyX, BullTextFormField;
 import 'package:material_ui/material_ui.dart';
@@ -48,7 +50,9 @@ class BillPaymentCadFormState extends State<BillPaymentCadForm> {
       // after a successful biller search.
       if (state.isSearchingCadBillers == false) {
         setState(() {
-          _cadBillers = state.cadBillers;
+          _cadBillers = state.cadBillers
+              ?.map(CadBillerViewModel.fromSummary)
+              .toList();
         });
         stateStreamSubscription?.cancel();
         completer.complete();
@@ -69,7 +73,9 @@ class BillPaymentCadFormState extends State<BillPaymentCadForm> {
         label: _label.isEmpty ? null : _label,
       );
 
-      context.read<RecipientsBloc>().add(RecipientsEvent.added(formData));
+      context.read<RecipientsBloc>().add(
+        RecipientsEvent.added(formData.toInput()),
+      );
     }
   }
 
@@ -125,7 +131,7 @@ class BillPaymentCadFormState extends State<BillPaymentCadForm> {
           ),
           // A failed search used to leave an empty dropdown that reads as
           //  "no such biller" rather than "the search did not run".
-          BlocSelector<RecipientsBloc, RecipientsState, RecipientsFailure?>(
+          BlocSelector<RecipientsBloc, RecipientsState, ExchangeFailure?>(
             selector: (state) => state.failedToSearchCadBillers,
             builder: (context, failure) {
               if (failure == null) return const SizedBox.shrink();

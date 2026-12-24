@@ -9,6 +9,8 @@ import '../support/button_finder.dart';
 
 import 'package:go_router/go_router.dart';
 
+import 'support_chat_usecase_fakes.dart';
+
 void main() {
   late int exits;
 
@@ -24,6 +26,9 @@ void main() {
         ),
         ExchangeSupportChatRouter.route(
           exchange: () => fail('unexpected Exchange lookup'),
+          pickImages: FakePickImageAttachmentsUsecase(
+            () => fail('unexpected image pick'),
+          ),
           isLoggedIn: (_) => false,
           enableLogin: (_) async => fail('unexpected activation'),
           onLogin: (_, _) => fail('unexpected authentication'),

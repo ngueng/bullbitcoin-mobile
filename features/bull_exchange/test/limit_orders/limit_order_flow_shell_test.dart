@@ -1,5 +1,6 @@
 import 'package:bull_exchange/bull_exchange.dart' show ExchangeLocalizations;
-import 'package:bull_exchange/src/limit_orders/presentation/limit_order_flow.dart';
+import 'package:bull_exchange/src/limit_orders/domain/limit_order_event.dart';
+import 'package:bull_exchange/src/limit_orders/domain/limit_order_state.dart';
 import 'package:bull_exchange/src/limit_orders/limit_order_flow_shell.dart';
 import 'package:bull_exchange/src/limit_orders/views/limit_order_pages.dart';
 import 'package:bull_ui/bull_ui.dart' show BullButton, BullThemeX, BullTopBar;
@@ -14,10 +15,12 @@ import 'package:material_ui/material_ui.dart';
 
 import 'limit_order_fixtures.dart';
 
+import 'package:primitives/primitives.dart';
+
 LimitFlowState _apply(LimitFlowState state, List<LimitFlowEvent> events) {
   var next = state;
   for (final event in events) {
-    next = transitionLimitFlow(next, event).state;
+    next = next.next(event).state;
   }
   return next;
 }
@@ -30,12 +33,12 @@ const _btcOption = DestinationOptionDefaultWallet(
 final _intro = _apply(limitFlowStart(limitSession).state, [
   LimitContextLoaded(
     1,
-    ReadGot(LimitOrderContext(userSummary(), limitDefaultWallets(), const [])),
+    Ok(LimitOrderContext(userSummary(), limitDefaultWallets(), const [])),
   ),
 ]);
 final _destination = _apply(_intro, [
   const LimitContinuePressed(),
-  LimitTargetRateArrived(ExchangeCatalog.cad, 1, ReadGot(limitOrderRate())),
+  LimitTargetRateArrived(ExchangeCatalog.cad, 1, Ok(limitOrderRate())),
   const LimitContinuePressed(),
 ]);
 final _review = _apply(_destination, const [
@@ -45,7 +48,7 @@ final _review = _apply(_destination, const [
   LimitContinuePressed(),
 ]);
 final _live = _apply(_review, [
-  LimitReviewRateArrived(1, ReadGot(limitOrderRate())),
+  LimitReviewRateArrived(1, Ok(limitOrderRate())),
 ]);
 
 Widget _payoutField({
@@ -143,7 +146,7 @@ void main() {
     final live = _apply(limitFlowStart(limitSession).state, [
       LimitContextLoaded(
         1,
-        ReadGot(
+        Ok(
           LimitOrderContext(
             userSummary(),
             limitDefaultWallets(address: address),
@@ -152,13 +155,13 @@ void main() {
         ),
       ),
       const LimitContinuePressed(),
-      LimitTargetRateArrived(ExchangeCatalog.cad, 1, ReadGot(limitOrderRate())),
+      LimitTargetRateArrived(ExchangeCatalog.cad, 1, Ok(limitOrderRate())),
       const LimitContinuePressed(),
       const LimitDestinationChanged(PickChose(option)),
       const LimitContinuePressed(),
       const LimitAmountChanged(AmountTyped('200')),
       const LimitContinuePressed(),
-      LimitReviewRateArrived(1, ReadGot(limitOrderRate())),
+      LimitReviewRateArrived(1, Ok(limitOrderRate())),
     ]);
     expect(live, isA<LimitReview>());
     final labels = await _pump(tester, live, []);
@@ -174,7 +177,7 @@ void main() {
 
   testWidgets('a target above the index price says so', (tester) async {
     final above = _apply(_review, [
-      LimitReviewRateArrived(1, ReadGot(limitOrderRate(indexPrice: 90000))),
+      LimitReviewRateArrived(1, Ok(limitOrderRate(indexPrice: 90000))),
     ]);
     final labels = await _pump(tester, above, []);
     expect(find.text(labels.limitOrderInvalidTargetError), findsOneWidget);
@@ -187,7 +190,7 @@ void main() {
     final verifying = _apply(_live, const [
       LimitConfirmPressed(),
       LimitConfirmChanged(
-        ConfirmAnswered(1, GateAdmitted(WriteOutcomeUnknown('lost'))),
+        ConfirmAnswered(1, Err(ExchangeWriteOutcomeUnknownFailure('lost'))),
       ),
     ]);
     final labels = await _pump(tester, verifying, []);
@@ -215,8 +218,10 @@ void main() {
       LimitConfirmChanged(
         ConfirmAnswered(
           1,
-          GateAdmitted(
-            WriteRefused(ExchangeRefusal(apiCode: 'ERR_ORDTRG_LOMAX429')),
+          Err(
+            ExchangeWriteRefusedFailure(
+              GenericRefusal(apiCode: 'ERR_ORDTRG_LOMAX429'),
+            ),
           ),
         ),
       ),
@@ -229,9 +234,7 @@ void main() {
     final events = <LimitFlowEvent>[];
     final done = _apply(_live, [
       const LimitConfirmPressed(),
-      LimitConfirmChanged(
-        ConfirmAnswered(1, GateAdmitted(WriteDone(limitOrder()))),
-      ),
+      LimitConfirmChanged(ConfirmAnswered(1, Ok(limitOrder()))),
     ]);
     final labels = await _pump(tester, done, events);
     expect(find.text(labels.limitOrdersWaiting), findsOneWidget);
@@ -260,7 +263,7 @@ void main() {
     final events = <LimitFlowEvent>[];
     final target = _apply(_intro, [
       const LimitContinuePressed(),
-      LimitTargetRateArrived(ExchangeCatalog.cad, 1, ReadGot(limitOrderRate())),
+      LimitTargetRateArrived(ExchangeCatalog.cad, 1, Ok(limitOrderRate())),
     ]);
     final labels = await _pump(tester, target, events);
     expect(

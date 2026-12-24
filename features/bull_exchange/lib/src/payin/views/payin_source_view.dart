@@ -17,25 +17,33 @@ import 'package:exchange/steps.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:primitives/primitives.dart' show LiquidNetwork;
 
+/// Exchange flow picking a Bitcoin payin source.
+enum PayinFlowKind { sell, pay }
+
 /// Where a sell or pay payin comes from: one of the app's wallets (the
 /// host's wallet cards) or another wallet on a rail that can be paid from
 /// outside.
 class PayinSourceView extends StatelessWidget {
   const PayinSourceView({
     super.key,
-    required this.title,
-    required this.headline,
+    this.flow = PayinFlowKind.pay,
+    this.title,
+    this.headline,
     required this.ui,
     this.summary,
     required this.onPicked,
     required this.onBack,
   });
 
+  /// Which flow is picking the payin source, supplying flow-specific copy when
+  /// [title] or [headline] are not overridden.
+  final PayinFlowKind flow;
+
   /// The bar's title, naming the flow.
-  final String title;
+  final String? title;
 
   /// The question the screen asks, as a big headline.
-  final String headline;
+  final String? headline;
 
   /// What will be paid, under the headline.
   final String? summary;
@@ -45,6 +53,7 @@ class PayinSourceView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final copy = _copyFor(context, flow);
     final externals = [
       for (final rail in BitcoinRails.all)
         if (rail.canBeExternalPayin) rail.network,
@@ -52,13 +61,13 @@ class PayinSourceView extends StatelessWidget {
     // Prototype `ex-sell-from`, `ex-pay-from`: the user's wallets, then
     // another wallet that pays the order's address.
     return BullPageShell(
-      title: title,
+      title: title ?? copy.title,
       onBack: onBack,
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
-            headline,
+            headline ?? copy.headline,
             style: context.bullType.pageTitle.copyWith(
               color: context.bull.text,
             ),
@@ -110,4 +119,18 @@ String _railName(BuildContext context, BtcNetwork network) => switch (network) {
   BtcNetwork.bitcoin => context.loc.sellBitcoinOnChain,
   BtcNetwork.liquid => context.loc.sellLiquidNetwork,
   BtcNetwork.lightning => context.loc.sellLightningNetwork,
+};
+
+({String title, String headline}) _copyFor(
+  BuildContext context,
+  PayinFlowKind flow,
+) => switch (flow) {
+  PayinFlowKind.sell => (
+    title: context.loc.sellTitle,
+    headline: context.loc.sellWhichWalletQuestion,
+  ),
+  PayinFlowKind.pay => (
+    title: context.loc.payTitle,
+    headline: context.loc.exchangePayWith,
+  ),
 };

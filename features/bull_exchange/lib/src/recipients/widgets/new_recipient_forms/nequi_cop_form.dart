@@ -1,6 +1,7 @@
 import 'package:exchange/exchange.dart' show RecipientField;
 import 'package:bull_exchange/src/recipients/widgets/recipient_server_field_error.dart';
 import 'package:bull_exchange/src/exchange_l10n.dart';
+import 'package:bull_exchange/src/recipients/domain/recipients_event.dart';
 import 'package:bull_exchange/src/recipients/widgets/new_recipient_forms/cop_document_type_label.dart';
 import 'package:bull_exchange/src/recipients/widgets/new_recipient_forms/cop_holder_fields.dart';
 import 'package:bull_exchange/src/recipients/widgets/recipient_form_continue_button.dart';
@@ -56,7 +57,9 @@ class NequiCopFormState extends State<NequiCopForm> {
         label: _label.isEmpty ? null : _label,
       );
 
-      context.read<RecipientsBloc>().add(RecipientsEvent.added(formData));
+      context.read<RecipientsBloc>().add(
+        RecipientsEvent.added(formData.toInput()),
+      );
     }
   }
 

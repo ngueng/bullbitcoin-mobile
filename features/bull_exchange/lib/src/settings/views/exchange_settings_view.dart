@@ -9,8 +9,9 @@ import 'package:material_ui/material_ui.dart'
 
 import '../../exchange_l10n.dart';
 import '../exchange_settings_route.dart';
+import '../domain/exchange_access_settings_event.dart';
+import '../domain/exchange_access_settings_state.dart';
 import '../presentation/exchange_access_settings_bloc.dart';
-import '../presentation/exchange_access_settings_machine.dart';
 import '../presentation/exchange_settings_copy.dart';
 
 class ExchangeSettingsView extends StatefulWidget {

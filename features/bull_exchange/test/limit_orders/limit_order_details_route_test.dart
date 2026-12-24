@@ -1,6 +1,7 @@
 import 'package:bull_exchange/bull_exchange.dart';
 import 'package:bull_exchange/src/bull_exchange_feature.dart';
-import 'package:bull_exchange/src/limit_orders/presentation/limit_order_details_flow.dart';
+import 'package:bull_exchange/src/limit_orders/domain/limit_order_details_event.dart';
+import 'package:bull_exchange/src/limit_orders/domain/limit_order_details_state.dart';
 import 'package:bull_exchange/src/limit_orders/views/limit_order_details_view.dart';
 import 'package:bull_ui/bull_ui.dart'
     show BullThemeX, bullUiLocalizationsDelegate;
@@ -21,7 +22,7 @@ import 'package:primitives/primitives.dart';
 
 import 'limit_order_fixtures.dart';
 
-class _Orders extends Mock implements ExchangeLimitOrders {}
+class _Orders extends Mock implements LimitOrdersRepository {}
 
 Widget _app(Widget home) => MaterialApp(
   theme: ThemeData(extensions: testBullExtensions),
@@ -38,7 +39,8 @@ void main() {
   ) async {
     final orders = _Orders();
     final read = Completer<Result<LimitOrder, ExchangeFailure>>();
-    when(() => orders.get('selected')).thenAnswer((_) => read.future);
+    when(() => orders.get(limitSession, 'selected'))
+        .thenAnswer((_) => read.future);
     final exchange = exchangeForTesting(
       limitOrders: orders,
       access: fixedAccessForTesting(const ExchangeAccessSignedIn(limitSession)),
@@ -69,7 +71,7 @@ void main() {
     );
     await tester.pump();
     expect(find.text('ASK ABOUT THIS ORDER'), findsOneWidget);
-    verify(() => orders.get('selected')).called(1);
+    verify(() => orders.get(limitSession, 'selected')).called(1);
     read.complete(
       Ok(limitOrder(id: 'selected', status: LimitOrderStatus.executed)),
     );
@@ -130,7 +132,7 @@ void main() {
     testWidgets('details from the placed screen appear without a transition: '
         '$location', (tester) async {
       final orders = _Orders();
-      when(() => orders.get('selected'))
+      when(() => orders.get(limitSession, 'selected'))
           .thenAnswer((_) async => Ok(limitOrder(id: 'selected')));
       final exchange = exchangeForTesting(
         limitOrders: orders,
@@ -176,7 +178,8 @@ void main() {
       'order', (tester) async {
     final orders = _Orders();
     final read = Completer<Result<LimitOrder, ExchangeFailure>>();
-    when(() => orders.get('selected')).thenAnswer((_) => read.future);
+    when(() => orders.get(limitSession, 'selected'))
+        .thenAnswer((_) => read.future);
     final exchange = exchangeForTesting(
       limitOrders: orders,
       access: fixedAccessForTesting(const ExchangeAccessSignedIn(limitSession)),
@@ -225,7 +228,8 @@ void main() {
       'closes nothing else', (tester) async {
     final orders = _Orders();
     final read = Completer<Result<LimitOrder, ExchangeFailure>>();
-    when(() => orders.get('selected')).thenAnswer((_) => read.future);
+    when(() => orders.get(limitSession, 'selected'))
+        .thenAnswer((_) => read.future);
     final exchange = exchangeForTesting(
       limitOrders: orders,
       access: fixedAccessForTesting(const ExchangeAccessSignedIn(limitSession)),
@@ -290,7 +294,7 @@ void main() {
     tester,
   ) async {
     final orders = _Orders();
-    when(() => orders.get('selected'))
+    when(() => orders.get(limitSession, 'selected'))
         .thenAnswer((_) async => Ok(limitOrder(id: 'selected')));
     final exchange = exchangeForTesting(
       limitOrders: orders,
@@ -328,7 +332,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    verify(() => orders.get('selected')).called(1);
+    verify(() => orders.get(limitSession, 'selected')).called(1);
     // The order number is a technical detail (prototype `ex-limit-tech`).
     expect(find.text('LO-1'), findsNothing);
     await tester.tap(find.text('ASK ABOUT THIS ORDER'));

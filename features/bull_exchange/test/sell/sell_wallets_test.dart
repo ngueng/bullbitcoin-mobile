@@ -1,7 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:bull_exchange/src/sell/domain/sell_max_amount.dart';
-import 'package:bull_exchange/src/sell/presentation/sell_flow.dart';
+import 'package:bull_exchange/src/sell/domain/sell_state.dart';
 import 'package:bull_exchange/src/sell/sell_wallets.dart';
 import 'package:exchange/exchange.dart';
 import 'package:exchange/steps.dart' show PayinFromAppWallet;
@@ -126,9 +126,13 @@ void main() {
         when(() => fees.estimate(network)).thenAnswer((_) async => Ok(options));
 
     Future<int?> max(List<Coin>? coins, {PayinFromAppWallet from = source}) =>
-        sellMaxOf(inventory: inventory, coins: (_) async => coins, fees: fees)(
-          from,
-        );
+        sellMaxOf(
+          inventory: inventory,
+          coins: (_) async => coins == null
+              ? const Err(ExchangeWalletCoinsUnavailableFailure())
+              : Ok(coins),
+          fees: fees,
+        )(from);
 
     test('the unfrozen coins less the reserve at the fastest rate', () async {
       wallet(_wallet('b-1', BitcoinNetwork.mainnet));

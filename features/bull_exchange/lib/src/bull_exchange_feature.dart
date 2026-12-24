@@ -16,7 +16,9 @@ import 'package:transactions/transactions.dart';
 import 'autobuy/autobuy_mount.dart';
 import 'dashboard/exchange_dashboard_route.dart';
 import 'dca/dca_router.dart';
-import 'exchange_failure_l10n.dart';
+
+import 'package:bull_exchange/src/presentation/exchange_failure_l10n.dart';
+
 import 'exchange_l10n.dart';
 import 'exchange_payout_destinations.dart';
 import 'session/exchange_access_builder.dart';
@@ -39,6 +41,8 @@ import 'payin/exchange_payin_host.dart';
 import 'sell/mount_sell.dart';
 import 'settings/exchange_settings_route.dart';
 import 'settings/exchange_settings_router.dart';
+import 'support_chat/data/attachment_picker_repository_impl.dart';
+import 'support_chat/domain/usecases/pick_image_attachments_usecase.dart';
 import 'support_chat/exchange_support_chat_navigation.dart';
 import 'support_chat/exchange_support_chat_router.dart';
 import 'views/exchange_landing_view.dart';
@@ -287,6 +291,9 @@ BullExchangeFeature mountBullExchange({
         ? null
         : ExchangeSupportChatRouter.route(
             exchange: supportChat.exchange,
+            pickImages: PickImageAttachmentsUsecase(
+              repository: AttachmentPickerRepositoryImpl(),
+            ),
             isLoggedIn: supportChat.isLoggedIn,
             enableLogin: supportChat.enableLogin,
             onLogin: supportChat.onLogin,

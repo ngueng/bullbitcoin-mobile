@@ -1,10 +1,12 @@
 import 'package:bull_ui/pages.dart';
 import 'package:exchange/exchange.dart';
 
+import 'package:bull_exchange/src/presentation/exchange_failure_l10n.dart';
+
 import '../../exchange_l10n.dart';
+import '../domain/exchange_preferences_event.dart';
+import '../domain/exchange_preferences_state.dart';
 import '../presentation/exchange_preferences_bloc.dart';
-import '../presentation/exchange_preferences_machine.dart';
-import '../presentation/exchange_settings_failure_l10n.dart';
 
 import 'package:bull_ui/bull_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';

@@ -34,6 +34,7 @@ class FundingInstructionsView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final copy = rail.instructionsCopy(context);
+    final qrLabel = copy.fields[InstructionField.transferCode]?.label;
     final subtitle = context.bullType.body.copyWith(
       color: context.bull.textSecondary,
     );
@@ -66,20 +67,23 @@ class FundingInstructionsView extends StatelessWidget {
           const Gap(24.0),
         ],
         ...switch (instructions) {
+          // Each rail's copy names every field the rail shows (pinned by
+          // funding_rail_copy_test), so every row has its label.
           FundingInstructionRows(:final rows) => [
             BullListGroup(
               children: [
                 for (final (index, row) in rows.indexed)
-                  FundExchangeDetail(
-                    number: index + 1,
-                    label: copy.fields[row.field]!.label,
-                    helpText: copy.fields[row.field]!.help,
-                    value: row.value,
-                  ),
+                  if (copy.fields[row.field] case final field?)
+                    FundExchangeDetail(
+                      number: index + 1,
+                      label: field.label,
+                      helpText: field.help,
+                      value: row.value,
+                    ),
               ],
             ),
             for (final row in rows)
-              if (copy.fields[row.field]!.notice case final notice?) ...[
+              if (copy.fields[row.field]?.notice case final notice?) ...[
                 const Gap(BullSpacing.sm),
                 _Notice(text: notice),
               ],
@@ -92,18 +96,15 @@ class FundingInstructionsView extends StatelessWidget {
             Center(
               child: Column(
                 children: [
-                  BullText(
-                    copy.fields[InstructionField.transferCode]!.label,
-                    style: context.bullType.body,
-                    textAlign: .center,
-                  ),
-                  const Gap(8.0),
-                  BullQrCode(
-                    data: payload,
-                    size: 250,
-                    semanticsLabel:
-                        copy.fields[InstructionField.transferCode]!.label,
-                  ),
+                  if (qrLabel case final label?) ...[
+                    BullText(
+                      label,
+                      style: context.bullType.body,
+                      textAlign: .center,
+                    ),
+                    const Gap(8.0),
+                  ],
+                  BullQrCode(data: payload, size: 250, semanticsLabel: qrLabel),
                   const Gap(24.0),
                 ],
               ),

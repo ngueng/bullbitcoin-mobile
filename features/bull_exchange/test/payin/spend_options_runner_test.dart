@@ -1,12 +1,19 @@
 import 'dart:async';
 import 'dart:typed_data';
 
-import 'package:bull_exchange/src/payin/spend_options.dart';
+import 'package:bull_exchange/src/payin/spend_options_effect.dart';
+import 'package:bull_exchange/src/payin/spend_options_event.dart';
 import 'package:bull_exchange/src/payin/spend_options_runner.dart';
+import 'package:bull_exchange/src/payin/spend_options_state.dart';
+import 'package:exchange/exchange.dart';
 import 'package:fake_async/fake_async.dart';
 import 'package:fees/fees.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:primitives/primitives.dart';
 import 'package:sync/sync.dart' show BitcoinCoin, Coin, Keychain;
+
+import 'payin_fixtures.dart';
+import 'payin_usecase_fakes.dart';
 
 const _fees = FeeOptions(
   fastest: RelativeFee(2500),
@@ -31,27 +38,36 @@ void main() {
           walletId: 'w1',
           fees: _fees,
         );
-        final candidates = Completer<List<Coin>?>();
+        final candidates =
+            Completer<
+              Result<List<Coin>, ExchangeWalletCoinsUnavailableFailure>
+            >();
         final refreshed = Completer<Map<FeeSelection, BitcoinFeePreviewSlot>>();
         final builds = <SpendPreviewShape>[];
         late final SpendOptionsRunner runner;
         void dispatch(SpendOptionsEvent event) {
-          final next = transitionSpendOptions(state, event);
+          final next = state.next(event);
           state = next.state;
           runner.run(next.effects);
         }
 
-        runner = SpendOptionsRunner((
-          fees: () async => _fees,
-          coins: (_) => candidates.future,
-          presets: (shape, _) {
-            builds.add(shape);
-            return builds.length == 1
-                ? Future.value({FeeSelection.fastest: _slot})
-                : refreshed.future;
-          },
-          custom: (_, _) => fail('No custom fee was selected'),
-        ), dispatch);
+        runner = SpendOptionsRunner(
+          fakeSpendOptions(
+            getFees: FakeGetFeeOptionsUsecase((_) async => const Ok(_fees)),
+            getCoins: FakeGetWalletCoinsUsecase((_) => candidates.future),
+            previewPresets: FakePreviewFeePresetsUsecase((shape, _) {
+              builds.add(shape);
+              return builds.length == 1
+                  ? Future.value({FeeSelection.fastest: _slot})
+                  : refreshed.future;
+            }),
+            previewCustom: FakePreviewCustomFeeUsecase(
+              (_, _) => fail('No custom fee was selected'),
+            ),
+          ),
+          payinSession,
+          dispatch,
+        );
         addTearDown(runner.close);
 
         dispatch(SpendTargetSet(_shape.target));
@@ -68,16 +84,18 @@ void main() {
         expect(spendOptionsChosen(loading), isA<SpendNotChosen>());
         expect(builds, [_shape]);
 
-        candidates.complete([
-          BitcoinCoin(
-            outpoint: (txId: 'coin', vout: 0),
-            amountSat: BigInt.from(5000),
-            scriptPubkey: Uint8List(0),
-            address: 'bc1qcoin',
-            keychain: Keychain.external,
-            confirmations: 1,
-          ),
-        ]);
+        candidates.complete(
+          Ok([
+            BitcoinCoin(
+              outpoint: (txId: 'coin', vout: 0),
+              amountSat: BigInt.from(5000),
+              scriptPubkey: Uint8List(0),
+              address: 'bc1qcoin',
+              keychain: Keychain.external,
+              confirmations: 1,
+            ),
+          ]),
+        );
         async.flushMicrotasks();
         expect(builds, [_shape, _shape]);
         expect((state as SpendOptionsReady).previews.presetsLoading, isTrue);
@@ -103,12 +121,29 @@ void main() {
     fakeAsync((async) {
       final events = <SpendOptionsEvent>[];
       var feesOk = false;
-      final runner = SpendOptionsRunner((
-        fees: () async => feesOk ? _fees : null,
-        coins: (walletId) async => null,
-        presets: (shape, fees) async => {FeeSelection.fastest: _slot},
-        custom: (shape, fee) async => _slot,
-      ), events.add);
+      final sessions = <ExchangeSession>[];
+      final runner = SpendOptionsRunner(
+        fakeSpendOptions(
+          getFees: FakeGetFeeOptionsUsecase((session) async {
+            sessions.add(session);
+            return feesOk
+                ? const Ok(_fees)
+                : const Err(ExchangeFeeEstimatesUnavailableFailure());
+          }),
+          getCoins: FakeGetWalletCoinsUsecase(
+            (walletId) async =>
+                const Err(ExchangeWalletCoinsUnavailableFailure()),
+          ),
+          previewPresets: FakePreviewFeePresetsUsecase(
+            (shape, fees) async => {FeeSelection.fastest: _slot},
+          ),
+          previewCustom: FakePreviewCustomFeeUsecase(
+            (shape, fee) async => _slot,
+          ),
+        ),
+        payinTestnetSession,
+        events.add,
+      );
       runner.run(const [
         SpendLoadFees(1),
         SpendLoadCoins('w1'),
@@ -121,11 +156,21 @@ void main() {
       async.flushMicrotasks();
       expect(
         events[0],
-        isA<SpendFeesFailed>().having((e) => e.attempt, 'attempt', 1),
+        isA<SpendFeesRead>()
+            .having((e) => e.attempt, 'attempt', 1)
+            .having(
+              (e) => e.fees,
+              'fees',
+              isA<Err<FeeOptions, ExchangeFeeEstimatesUnavailableFailure>>(),
+            ),
       );
       expect(
         events[1],
-        isA<SpendCoinsRead>().having((e) => e.coins, 'coins', isNull),
+        isA<SpendCoinsRead>().having(
+          (e) => e.coins,
+          'coins',
+          isA<Err<List<Coin>, ExchangeWalletCoinsUnavailableFailure>>(),
+        ),
       );
       expect(
         events[2],
@@ -139,20 +184,28 @@ void main() {
       );
       expect(
         events[4],
-        isA<SpendFeesLoaded>().having((e) => e.attempt, 'attempt', 2),
+        isA<SpendFeesRead>()
+            .having((e) => e.attempt, 'attempt', 2)
+            .having(
+              (e) => e.fees,
+              'fees',
+              isA<Ok<FeeOptions, ExchangeFeeEstimatesUnavailableFailure>>(),
+            ),
       );
+      expect(sessions, [payinTestnetSession, payinTestnetSession]);
     });
   });
 
   test('nothing is answered after close', () {
     fakeAsync((async) {
       final events = <SpendOptionsEvent>[];
-      final runner = SpendOptionsRunner((
-        fees: () async => _fees,
-        coins: (walletId) async => const [],
-        presets: (shape, fees) async => const {},
-        custom: (shape, fee) async => _slot,
-      ), events.add);
+      final runner = SpendOptionsRunner(
+        fakeSpendOptions(
+          getFees: FakeGetFeeOptionsUsecase((session) async => const Ok(_fees)),
+        ),
+        payinSession,
+        events.add,
+      );
       runner.run(const [SpendLoadFees(1)]);
       runner.close();
       async.flushMicrotasks();
